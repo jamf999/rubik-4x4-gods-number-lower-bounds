@@ -1,0 +1,33 @@
+BTM: 81406 words of cost <= 3 and 3113908 words of cost <= 4
+  corner state, cost <= 4                   3674160 classes,   2232 of them hit: all counts agree, also with the wing sign
+  corner state x wing 3                    88179840 classes,   1190 of them hit: all counts agree
+  corner state x wing 11                   88179840 classes,   1190 of them hit: all counts agree
+  corner state x place of the colour 0     88179840 classes,   6312 of them hit: all counts agree
+  corner state x place of the colour 1     88179840 classes,   6312 of them hit: all counts agree
+  3 corners x 2 wings                       3129840 classes,   2318 of them hit: all counts agree
+  places of all corners x 2 wings           2782080 classes,   2996 of them hit: all counts agree
+  2 wings x one colour                      5865552 classes,   8449 of them hit: all counts agree
+  8 wings as a set                           735471 classes,   1481 of them hit: all counts agree
+  3 wings                                     12144 classes,    851 of them hit: all counts agree
+SSTM: 28270 words of cost <= 3 and 772228 words of cost <= 4
+  corner state, cost <= 4                   3674160 classes,   2232 of them hit: all counts agree, also with the wing sign
+  corner state x wing 3                    88179840 classes,   1190 of them hit: all counts agree
+  corner state x wing 11                   88179840 classes,   1190 of them hit: all counts agree
+  corner state x place of the colour 0     88179840 classes,   6312 of them hit: all counts agree
+  corner state x place of the colour 1     88179840 classes,   6312 of them hit: all counts agree
+  3 corners x 2 wings                       3129840 classes,   2278 of them hit: all counts agree
+  places of all corners x 2 wings           2782080 classes,   2956 of them hit: all counts agree
+  2 wings x one colour                      5865552 classes,   5281 of them hit: all counts agree
+  8 wings as a set                           735471 classes,    836 of them hit: all counts agree
+  3 wings                                     12144 classes,    804 of them hit: all counts agree
+OBTM: 12340 words of cost <= 3 and 255826 words of cost <= 4
+  corner state, cost <= 4                   3674160 classes,   2232 of them hit: all counts agree, also with the wing sign
+  corner state x wing 3                    88179840 classes,    899 of them hit: all counts agree
+  corner state x wing 11                   88179840 classes,    899 of them hit: all counts agree
+  corner state x place of the colour 0     88179840 classes,   6152 of them hit: all counts agree
+  corner state x place of the colour 1     88179840 classes,   6152 of them hit: all counts agree
+  3 corners x 2 wings                       3129840 classes,   1389 of them hit: all counts agree
+  places of all corners x 2 wings           2782080 classes,   1800 of them hit: all counts agree
+  2 wings x one colour                      5865552 classes,   2181 of them hit: all counts agree
+  8 wings as a set                           735471 classes,    560 of them hit: all counts agree
+  3 wings                                     12144 classes,    520 of them hit: all counts agree

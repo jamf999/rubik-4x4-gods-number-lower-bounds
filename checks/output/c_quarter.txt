@@ -1,0 +1,28 @@
+memory needed: about 1.57 GB
+SSTM-q: syllables by corner action q (rows) and cost 1..4:  [0] 4 6 4 1  [1] 2 6 6 2  [2] 0 4 8 4  [3] 2 6 6 2
+corner states: 3674160, all reached
+
+SSTM-q, words of even cost of cost <= 36
+  total over all corner states  5662585891548565298546433277652726986115357536
+  minimum over corner states    516558309204839324658795491559030915072   at 8 states
+  positions to be covered       1007195772852148772763583237324800000000   (F/2)
+  ratio                         0.512868
+  states with ratio < 1         1431752
+  first least-hit state         corner sign -1, corner i goes to: 1.2 3.1 5.1 2.1 4.1 6.2 7.0
+
+SSTM-q, words of odd cost of cost <= 37
+  total over all corner states  104864106768197882956967751057347973676597658976
+  minimum over corner states    10384354422424663285353346759965633675264   at 8 states
+  positions to be covered       1007195772852148772763583237324800000000   (F/2)
+  ratio                         10.310165
+  states with ratio < 1         0
+  first least-hit state         corner sign -1, corner i goes to: 1.2 3.1 5.1 2.1 4.1 6.2 7.0
+
+SSTM-q, words of even cost of cost <= 38
+  total over all corner states  1941953923331088332124439095688284530333494289248
+  minimum over corner states    207400070556964947959066498426343947501568   at 8 states
+  positions to be covered       1007195772852148772763583237324800000000   (F/2)
+  ratio                         205.918329
+  states with ratio < 1         0
+  first least-hit state         corner sign -1, corner i goes to: 1.2 3.1 5.1 2.1 4.1 6.2 7.0
+./quarter_counts SSTM-q 38  144.79s user 5.48s system 419% cpu 35.826 total

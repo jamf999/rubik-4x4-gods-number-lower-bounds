@@ -1,0 +1,9 @@
+BTM, d=30
+  corner state and place of one wing             88179840 classes d=29: 0.38872 .. 0.38872  d=30: 16.85349 .. 16.85349
+  corner state and colour at one centre place    22044960 classes d=29: 0.41478 .. 0.41478  d=30: 17.84337 .. 17.84337
+SSTM, d=33
+  corner state and place of one wing             88179840 classes d=32: 0.56617 .. 0.56617  d=33: 17.06068 .. 17.06068
+  corner state and colour at one centre place    22044960 classes d=32: 0.59785 .. 0.59785  d=33: 17.91163 .. 17.91163
+OBTM, d=35
+  corner state and place of one wing             88179840 classes d=34: 0.10129 .. 0.10129  d=35: 2.11825 .. 2.11825
+  corner state and colour at one centre place    22044960 classes d=34: 0.10830 .. 0.10830  d=35: 2.24787 .. 2.24787

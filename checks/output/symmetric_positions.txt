@@ -1,0 +1,11 @@
+corner states that are invariant under all 48 symmetries: [0] (0 is the solved state)
+arrangements of the wings that commute with the symmetries: 4, colourings of the centres: 2
+   0 block turns: (solved)
+  20 block turns: U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2
+   3 block turns: Mw2 Ew2 Sw2
+  23 block turns: U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2 Mw2 Ew2 Sw2
+   6 block turns: r2 Ew Sw2 Ew' r2 Sw2
+  26 block turns: U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2 r2 Ew Sw2 Ew' r2 Sw2
+   5 block turns: l2 d2 Sw2 u2 r2
+  25 block turns: U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2 l2 d2 Sw2 u2 r2
+different positions: 8

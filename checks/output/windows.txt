@@ -1,0 +1,13 @@
+length 1: irreducible as positions 54, as group elements 54
+length 2: irreducible as positions 2070, as group elements 2070
+length 3: irreducible as positions 78649, as group elements 78832
+K=3 d=29: sequences / positions <= 1.38450, growth 38.0974
+K=3 d=30: sequences / positions <= 52.74586, growth 38.0974
+without windows: R_29 = 1.54912, R_30 = 59.25538
+length 1: irreducible as positions 54, as group elements 54
+length 2: irreducible as positions 2070, as group elements 2070
+length 3: irreducible as positions 78649, as group elements 78832
+length 4: irreducible as positions 2973295, as group elements 2991581
+K=4 d=29: sequences / positions <= 1.25494, growth 37.9593
+K=4 d=30: sequences / positions <= 47.63656, growth 37.9593
+without windows: R_29 = 1.54912, R_30 = 59.25538

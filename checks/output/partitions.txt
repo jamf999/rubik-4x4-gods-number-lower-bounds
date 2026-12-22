@@ -1,0 +1,51 @@
+BTM, d=30
+  place of 1 wing                                         24 classes    6 choices  smallest ratio 56.2649 .. 58.4490  rho 0.9495  -ln rho 0.0518
+  places of 2 wings                                      552 classes   54 choices  smallest ratio 53.3645 .. 57.1481  rho 0.9006  -ln rho 0.1047
+  places of 3 wings                                    12144 classes  362 choices  smallest ratio 51.0708 .. 56.3226  rho 0.8619  -ln rho 0.1486
+  places of one centre colour                          10626 classes    6 choices  smallest ratio 58.0557 .. 58.0575  rho 0.9798  -ln rho 0.0205
+  places of 4 wings                                   255024 classes    4 choices  smallest ratio 49.2110 .. 50.5333  rho 0.8305  -ln rho 0.1857
+  places of two opposite centre colours, together     735471 classes    1 choices  smallest ratio 51.1896 .. 51.1896  rho 0.8639  -ln rho 0.1463
+  places of 8 wings on parallel edges, together       735471 classes    1 choices  smallest ratio 48.0830 .. 48.0830  rho 0.8115  -ln rho 0.2089
+  places of 5 wings                                  5100480 classes    2 choices  smallest ratio 47.4192 .. 48.0433  rho 0.8003  -ln rho 0.2228
+BTM, d=30
+  places of all corners and of 2 wings               2782080 classes    4 choices  smallest ratio 41.9241 .. 43.2159  rho 0.7075  -ln rho 0.3460
+  3 corners with twist and places of 2 wings         3129840 classes    4 choices  smallest ratio 37.3890 .. 37.8606  rho 0.6310  -ln rho 0.4605
+  4 corners with twist and place of 1 wing           1632960 classes    2 choices  smallest ratio 35.9406 .. 36.1907  rho 0.6065  -ln rho 0.5000
+BTM, d=30
+  places of 2 wings and of one centre colour         5865552 classes   18 choices  smallest ratio 51.8613 .. 54.0713  rho 0.8752  -ln rho 0.1333
+BTM, d=30
+  places of all corners and of one centre colour    53555040 classes    2 choices  smallest ratio 45.1363 .. 45.1371  rho 0.7617  -ln rho 0.2722
+SSTM, d=33
+  place of 1 wing                                         24 classes    6 choices  smallest ratio 45.4122 .. 46.5148  rho 0.9655  -ln rho 0.0351
+  places of 2 wings                                      552 classes   54 choices  smallest ratio 43.1392 .. 45.5843  rho 0.9172  -ln rho 0.0865
+  places of 3 wings                                    12144 classes  362 choices  smallest ratio 41.4325 .. 45.0967  rho 0.8809  -ln rho 0.1268
+  places of one centre colour                          10626 classes    6 choices  smallest ratio 46.3688 .. 46.3688  rho 0.9858  -ln rho 0.0143
+  places of 4 wings                                   255024 classes    4 choices  smallest ratio 39.9632 .. 40.0102  rho 0.8497  -ln rho 0.1629
+  places of two opposite centre colours, together     735471 classes    1 choices  smallest ratio 42.0812 .. 42.0812  rho 0.8947  -ln rho 0.1113
+  places of 8 wings on parallel edges, together       735471 classes    1 choices  smallest ratio 40.5033 .. 40.5033  rho 0.8611  -ln rho 0.1495
+  places of 5 wings                                  5100480 classes    2 choices  smallest ratio 38.6564 .. 38.6564  rho 0.8219  -ln rho 0.1962
+SSTM, d=33
+  places of all corners and of 2 wings               2782080 classes    4 choices  smallest ratio 35.8370 .. 36.0009  rho 0.7619  -ln rho 0.2719
+  3 corners with twist and places of 2 wings         3129840 classes    4 choices  smallest ratio 32.2054 .. 32.2376  rho 0.6847  -ln rho 0.3787
+  4 corners with twist and place of 1 wing           1632960 classes    2 choices  smallest ratio 31.8733 .. 31.8733  rho 0.6777  -ln rho 0.3891
+SSTM, d=33
+  places of 2 wings and of one centre colour         5865552 classes   18 choices  smallest ratio 42.1624 .. 42.6596  rho 0.8964  -ln rho 0.1094
+SSTM, d=33
+  places of all corners and of one centre colour    53555040 classes    2 choices  smallest ratio 38.2482 .. 38.2482  rho 0.8132  -ln rho 0.2068
+OBTM, d=35
+  place of 1 wing                                         24 classes    6 choices  smallest ratio 2.1335 .. 2.2437  rho 0.9452  -ln rho 0.0563
+  places of 2 wings                                      552 classes   54 choices  smallest ratio 2.0330 .. 2.2159  rho 0.9007  -ln rho 0.1046
+  places of 3 wings                                    12144 classes  362 choices  smallest ratio 1.9559 .. 2.2015  rho 0.8666  -ln rho 0.1432
+  places of one centre colour                          10626 classes    6 choices  smallest ratio 2.1066 .. 2.1073  rho 0.9333  -ln rho 0.0690
+  places of 4 wings                                   255024 classes    4 choices  smallest ratio 1.9037 .. 2.0215  rho 0.8434  -ln rho 0.1703
+  places of two opposite centre colours, together     735471 classes    1 choices  smallest ratio 1.9272 .. 1.9272  rho 0.8538  -ln rho 0.1580
+  places of 8 wings on parallel edges, together       735471 classes    1 choices  smallest ratio 1.9544 .. 1.9544  rho 0.8659  -ln rho 0.1440
+  places of 5 wings                                  5100480 classes    2 choices  smallest ratio 1.8650 .. 1.9227  rho 0.8263  -ln rho 0.1908
+OBTM, d=35
+  places of all corners and of 2 wings               2782080 classes    4 choices  smallest ratio 2.0279 .. 2.1701  rho 0.8984  -ln rho 0.1071
+  3 corners with twist and places of 2 wings         3129840 classes    4 choices  smallest ratio 1.9713 .. 2.0233  rho 0.8734  -ln rho 0.1354
+  4 corners with twist and place of 1 wing           1632960 classes    2 choices  smallest ratio 2.1244 .. 2.1256  rho 0.9412  -ln rho 0.0606
+OBTM, d=35
+  places of 2 wings and of one centre colour         5865552 classes   18 choices  smallest ratio 1.8030 .. 2.0045  rho 0.7988  -ln rho 0.2246
+OBTM, d=35
+  places of all corners and of one centre colour    53555040 classes    2 choices  smallest ratio 2.1056 .. 2.1063  rho 0.9329  -ln rho 0.0695

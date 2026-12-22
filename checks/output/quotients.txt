@@ -1,0 +1,128 @@
+BTM d=29: all colourings, reference places on the faces orthogonal to the axis 0 (Table 7)
+  7                    classes      729  colourings   1  smallest ratio 1.141306  below 1:   0
+  6,1                  classes     5103  colourings   7  smallest ratio 1.009523  below 1:   0
+  5,2                  classes    15309  colourings  21  smallest ratio 0.953619  below 1:   5
+  4,3                  classes    25515  colourings  35  smallest ratio 0.861555  below 1:  24
+  5,1,1                classes    30618  colourings  21  smallest ratio 0.905271  below 1:  15
+  4,2,1                classes    76545  colourings 105  smallest ratio 0.760609  below 1: 105
+  3,3,1                classes   102060  colourings  70  smallest ratio 0.769811  below 1:  70
+  3,2,2                classes   153090  colourings 105  smallest ratio 0.721180  below 1: 105
+  4,1,1,1              classes   153090  colourings  35  smallest ratio 0.739010  below 1:  35
+  3,2,1,1              classes   306180  colourings 210  smallest ratio 0.659899  below 1: 210
+  2,2,2,1              classes   459270  colourings 105  smallest ratio 0.540178  below 1: 105
+  3,1,1,1,1            classes   612360  colourings  35  smallest ratio 0.654665  below 1:  35
+  2,2,1,1,1            classes   918540  colourings 105  smallest ratio 0.519065  below 1: 105
+  2,1,1,1,1,1          classes  1837080  colourings  21  smallest ratio 0.497581  below 1:  21
+  1,1,1,1,1,1,1        classes  3674160  colourings   1  smallest ratio 0.414793  below 1:   1
+BTM d=29: reference places chosen freely
+  7                    classes      729  choices up to symmetry   729  smallest ratio 1.133988
+  6,1                  classes     5103  choices up to symmetry   729  smallest ratio 1.009523
+  5,2                  classes    15309  choices up to symmetry  1458  smallest ratio 0.932328
+BTM d=29: j corners with twist and k by their places
+  j=0 k=0  classes      1  choices   1  smallest ratio 1.549118
+  j=0 k=1  classes      7  choices   7  smallest ratio 1.541929
+  j=0 k=2  classes     42  choices  21  smallest ratio 1.535824
+  j=0 k=3  classes    210  choices  35  smallest ratio 1.530050
+  j=0 k=4  classes    840  choices  35  smallest ratio 1.515373
+  j=0 k=5  classes   2520  choices  21  smallest ratio 1.233714
+  j=0 k=6  classes   5040  choices   7  smallest ratio 1.169114
+  j=0 k=7  classes   5040  choices   1  smallest ratio 1.169114
+  j=1 k=0  classes     21  choices   7  smallest ratio 1.422718
+  j=1 k=1  classes    126  choices  42  smallest ratio 1.416134
+  j=1 k=2  classes    630  choices 105  smallest ratio 1.392791
+  j=1 k=3  classes   2520  choices 140  smallest ratio 1.379685
+  j=1 k=4  classes   7560  choices 105  smallest ratio 1.106888
+  j=1 k=5  classes  15120  choices  42  smallest ratio 1.033202
+  j=1 k=6  classes  15120  choices   7  smallest ratio 1.033202
+  j=2 k=0  classes    378  choices  21  smallest ratio 1.259993
+  j=2 k=1  classes   1890  choices 105  smallest ratio 1.211807
+  j=2 k=2  classes   7560  choices 210  smallest ratio 1.200098
+  j=2 k=3  classes  22680  choices 210  smallest ratio 0.981020
+  j=2 k=4  classes  45360  choices 105  smallest ratio 0.947400
+  j=2 k=5  classes  45360  choices  21  smallest ratio 0.947400
+  j=3 k=0  classes   5670  choices  35  smallest ratio 1.100054
+  j=3 k=1  classes  22680  choices 140  smallest ratio 1.082166
+  j=3 k=2  classes  68040  choices 210  smallest ratio 0.874193
+  j=4 k=0  classes  68040  choices  35  smallest ratio 0.958847
+BTM d=29: exact integers for the best choices (Table 14)
+  classes    729  colours  ((0, 0, 0, 0, 0, 0, 0), None)                  11587142823684257350285233186683692284279928  ratio 1.141306
+  classes   5103  colours  ((0, 1, 0, 0, 0, 0, 0), None)                  1464173024611980667167660804927178817700833  ratio 1.009523
+  classes  15309  colours  ((0, 0, 1, 1, 1, 1, 1), None)                  461030735735972222427378166911398018390542  ratio 0.953619
+  classes  22680  pieces   ((0, 2), (1, 5, 6))                            320137599932532760803935844459789454578423  ratio 0.981020
+  classes  25515  colours  ((0, 0, 1, 0, 1, 1, 0), None)                  249913193276955312402062334757814374147588  ratio 0.861555
+  classes  68040  pieces   ((0, 1, 2), (3, 6))                            95092252926792280870229017907708632638056  ratio 0.874193
+  classes  76545  colours  ((0, 0, 1, 2, 2, 2, 2), None)                  73543922686458824795373933364895565032744  ratio 0.760609
+BTM d=30: rows of Table 11 that record only corners
+  j=0 k=7  classes    5040  choices   1  smallest ratio 46.0634  rho 0.7774  -ln rho 0.2518
+  j=3 k=0  classes    5670  choices  35  smallest ratio 43.5190  rho 0.7344  -ln rho 0.3087
+  j=4 k=0  classes   68040  choices  35  smallest ratio 38.5639  rho 0.6508  -ln rho 0.4295
+  j=5 k=0  classes  612360  choices  21  smallest ratio 28.5317  rho 0.4815  -ln rho 0.7308
+  j=6 k=1  classes 3674160  choices   7  smallest ratio 17.8438  rho 0.3011  -ln rho 1.2002
+SSTM d=32: all colourings, reference places on the faces orthogonal to the axis 0 (Table 7)
+  7                    classes      729  colourings   1  smallest ratio 1.363596  below 1:   0
+  6,1                  classes     5103  colourings   7  smallest ratio 1.241174  below 1:   0
+  5,2                  classes    15309  colourings  21  smallest ratio 1.187744  below 1:   0
+  4,3                  classes    25515  colourings  35  smallest ratio 1.096168  below 1:   0
+  5,1,1                classes    30618  colourings  21  smallest ratio 1.140234  below 1:   0
+  4,2,1                classes    76545  colourings 105  smallest ratio 0.990016  below 1:   1
+  3,3,1                classes   102060  colourings  70  smallest ratio 1.000745  below 1:   0
+  3,2,2                classes   153090  colourings 105  smallest ratio 0.945554  below 1:  10
+  4,1,1,1              classes   153090  colourings  35  smallest ratio 0.966795  below 1:   3
+  3,2,1,1              classes   306180  colourings 210  smallest ratio 0.881103  below 1: 138
+  2,2,2,1              classes   459270  colourings 105  smallest ratio 0.740729  below 1: 105
+  3,1,1,1,1            classes   612360  colourings  35  smallest ratio 0.876915  below 1:  35
+  2,2,1,1,1            classes   918540  colourings 105  smallest ratio 0.723090  below 1: 105
+  2,1,1,1,1,1          classes  1837080  colourings  21  smallest ratio 0.690308  below 1:  21
+  1,1,1,1,1,1,1        classes  3674160  colourings   1  smallest ratio 0.597853  below 1:   1
+SSTM d=32: reference places chosen freely
+  7                    classes      729  choices up to symmetry   729  smallest ratio 1.354351
+  6,1                  classes     5103  choices up to symmetry   729  smallest ratio 1.241174
+  5,2                  classes    15309  choices up to symmetry  1458  smallest ratio 1.167143
+  4,3                  classes    25515  choices up to symmetry  2430  smallest ratio 1.096168
+  5,1,1                classes    30618  choices up to symmetry   486  smallest ratio 1.140234
+SSTM d=32: j corners with twist and k by their places
+  j=0 k=0  classes      1  choices   1  smallest ratio 1.722161
+  j=0 k=1  classes      7  choices   7  smallest ratio 1.717544
+  j=0 k=2  classes     42  choices  21  smallest ratio 1.713572
+  j=0 k=3  classes    210  choices  35  smallest ratio 1.709889
+  j=0 k=4  classes    840  choices  35  smallest ratio 1.699652
+  j=0 k=5  classes   2520  choices  21  smallest ratio 1.448932
+  j=0 k=6  classes   5040  choices   7  smallest ratio 1.390957
+  j=0 k=7  classes   5040  choices   1  smallest ratio 1.390957
+  j=1 k=0  classes     21  choices   7  smallest ratio 1.615687
+  j=1 k=1  classes    126  choices  42  smallest ratio 1.611181
+  j=1 k=2  classes    630  choices 105  smallest ratio 1.593724
+  j=1 k=3  classes   2520  choices 140  smallest ratio 1.584367
+  j=1 k=4  classes   7560  choices 105  smallest ratio 1.332227
+  j=1 k=5  classes  15120  choices  42  smallest ratio 1.264367
+  j=1 k=6  classes  15120  choices   7  smallest ratio 1.264367
+  j=2 k=0  classes    378  choices  21  smallest ratio 1.472536
+  j=2 k=1  classes   1890  choices 105  smallest ratio 1.434484
+  j=2 k=2  classes   7560  choices 210  smallest ratio 1.425169
+  j=2 k=3  classes  22680  choices 210  smallest ratio 1.212602
+  j=2 k=4  classes  45360  choices 105  smallest ratio 1.180408
+  j=2 k=5  classes  45360  choices  21  smallest ratio 1.180408
+  j=3 k=0  classes   5670  choices  35  smallest ratio 1.317822
+  j=3 k=1  classes  22680  choices 140  smallest ratio 1.303658
+  j=3 k=2  classes  68040  choices 210  smallest ratio 1.107159
+  j=4 k=0  classes  68040  choices  35  smallest ratio 1.192238
+SSTM d=32: exact integers for the best choices (Table 14)
+  classes    729  colours  ((0, 0, 0, 0, 0, 0, 0), None)                  13843949718921078187729417900993545392066560  ratio 1.363596
+  classes   5103  colours  ((0, 1, 0, 0, 0, 0, 0), None)                  1800151922956831261303261101490940476120064  ratio 1.241174
+  classes  15309  colours  ((0, 0, 1, 1, 1, 1, 1), None)                  574219731078235194232764557660402071183360  ratio 1.187744
+  classes  22680  pieces   ((1, 5), (3, 4, 6))                            395710127064673626918489194967345671051264  ratio 1.212602
+  classes  25515  colours  ((0, 0, 1, 0, 1, 1, 0), None)                  317968206164193024687928418097017526484992  ratio 1.096168
+  classes  68040  pieces   ((0, 3, 4), (1, 6))                            120433597435728633579563322424654298992640  ratio 1.107159
+  classes  76545  colours  ((0, 0, 1, 2, 2, 2, 2), None)                  95725437134367042807045990454724075192320  ratio 0.990016
+SSTM d=33: rows of Table 11 that record only corners
+  j=0 k=7  classes    5040  choices   1  smallest ratio 38.8310  rho 0.8256  -ln rho 0.1917
+  j=3 k=0  classes    5670  choices  35  smallest ratio 36.9375  rho 0.7853  -ln rho 0.2417
+  j=4 k=0  classes   68040  choices  35  smallest ratio 33.8130  rho 0.7189  -ln rho 0.3300
+  j=5 k=0  classes  612360  choices  21  smallest ratio 26.5387  rho 0.5642  -ln rho 0.5723
+  j=6 k=1  classes 3674160  choices   7  smallest ratio 17.9116  rho 0.3808  -ln rho 0.9654
+OBTM d=35: rows of Table 11 that record only corners
+  j=0 k=7  classes    5040  choices   1  smallest ratio 2.2560  rho 0.9995  -ln rho 0.0005
+  j=3 k=0  classes    5670  choices  35  smallest ratio 2.2559  rho 0.9995  -ln rho 0.0005
+  j=4 k=0  classes   68040  choices  35  smallest ratio 2.2555  rho 0.9993  -ln rho 0.0007
+  j=5 k=0  classes  612360  choices  21  smallest ratio 2.2541  rho 0.9986  -ln rho 0.0014
+  j=6 k=1  classes 3674160  choices   7  smallest ratio 2.2482  rho 0.9961  -ln rho 0.0040

@@ -1,0 +1,52 @@
+
+Lemma 2.2: two commutators and 2-transitivity
+  common points [(2, 5, 2)]  the commutator moves 3 {'centre'} places and has order 3
+  common points [(4, 5, 2), (5, 4, 2)]  the commutator moves 6 {'wing'} places and has order 3
+  ordered pairs of centres in one orbit: True
+  ordered pairs of wings in one orbit: True
+
+Tables 3 and 4; mean number of syllables (Section 4.4); signs of the wing permutation (Section 6.3)
+  BTM: A = [18, 43, 2], lambda = 38.2510, A_qc = [[9, 6, 0], [3, 12, 1], [3, 13, 0], [3, 12, 1]]
+     R_d: 28: 0.040499, 29: 1.5491, 30: 59.255, 31: 2266.6
+     words of cost <= 29: 27.41 syllables on average, 14.27 of them move corners
+     beta = [6, 5, 2], growth rate 12.81, Y_30 / min W_30 = 7.08e-08, (min W - Y)/F = 17.8438
+  SSTM: A = [12, 45, 6], lambda = 27.3114, A_qc = [[6, 9, 0], [2, 12, 2], [2, 12, 2], [2, 12, 2]]
+     R_d: 31: 0.063056, 32: 1.7222, 33: 47.035, 34: 1284.6
+     words of cost <= 32: 28.58 syllables on average, 15.30 of them move corners
+     beta = [8, 5, 6], growth rate 16.64, Y_33 / min W_33 = 0.851, (min W - Y)/F = 2.6747
+  OBTM: A = [9, 27, 27], lambda = 20.7305, A_qc = [[0, 9, 6], [3, 6, 7], [3, 6, 7], [3, 6, 7]]
+     R_d: 34: 0.10888, 35: 2.2571, 36: 46.791, 37: 970
+     words of cost <= 34: 29.94 syllables on average, 28.68 of them move corners
+     beta = [5, 7, 9], growth rate 11.37, Y_35 / min W_35 = 0.00287, (min W - Y)/F = 2.2417
+
+Section 6.5: growth rates in BTM (absolute values)
+  place of one centre              38.251 28.070 28.070
+  place of one wing                38.251 33.125 33.125
+  place and twist of one corner    38.251 34.368 34.368
+  places of all corners            34.496 34.496 34.496 (from the deviations at d = 100, 120, 140)
+
+Section 6.5: colour at one centre place in BTM
+  d=20: the least frequent colour is lower than the average by 0.00023, the most frequent higher by 0.00049
+  d=30: the least frequent colour is lower than the average by 9.1e-06, the most frequent higher by 1.6e-05
+
+Computation 7.4: smallest value of ratio_d(g^2) in BTM
+  functions: 868, dimension of the space: 779
+  all      dimension 779  d=29: 1.312 d=30: 51.076
+  corners  dimension 135  d=29: 1.337 d=30: 51.932
+  wings    dimension 530  d=29: 1.426 d=30: 55.144
+  centres  dimension 116  d=29: 1.494 d=30: 57.427
+
+Section 9: estimates
+  BTM d=30: log10 of N exp(-R_d) = 20.1
+  BTM d=31: log10 of N exp(-R_d) = -938.5
+  BTM d=32: log10 of N exp(-R_d) = -37607.0
+  SSTM d=33: log10 of N exp(-R_d) = 25.4
+  SSTM d=34: log10 of N exp(-R_d) = -512.0
+  SSTM d=35: log10 of N exp(-R_d) = -15190.8
+  OBTM d=35: log10 of N exp(-R_d) = 44.9
+  OBTM d=36: log10 of N exp(-R_d) = 25.5
+  OBTM d=37: log10 of N exp(-R_d) = -375.4
+  words of cost <= 15 in BTM: 8e+23
+  3x3x3: 43252003274489856000 positions, the plain count proves 18, the estimate gives 19
+  2x2x2: 3674160 positions, the plain count proves 9, the estimate gives 10
+  positions of the 4x4x4 cube per position of the 3x3x3 cube: 1.71e+26

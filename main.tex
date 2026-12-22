@@ -1,0 +1,1791 @@
+% Counting lower bounds for God's number of the 4x4x4 Rubik's Cube
+% Build with:  latexmk -pdf main.tex
+\documentclass[11pt,letterpaper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{mathtools,amssymb}
+\usepackage{microtype}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{placeins}                      % \FloatBarrier
+\usepackage{siunitx}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}
+\usepackage[nameinlink,noabbrev,capitalise]{cleveref}
+
+\sisetup{group-separator={,},group-minimum-digits=4}
+\setlist{leftmargin=2em,itemsep=2pt,topsep=3pt}
+\numberwithin{equation}{section}
+\allowdisplaybreaks[1]
+\relpenalty=10000 \binoppenalty=9000 \emergencystretch=1.5em
+% When the author name is filled in, add it here as well: pdfauthor={...}
+\hypersetup{
+  pdftitle={Counting lower bounds for God's number of the 4x4x4 Rubik's Cube},
+  pdfsubject={Lower bounds for God's number of the 4x4x4 cube in three metrics, proved in Lean 4}}
+
+% ---- statements ------------------------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{computation}[theorem]{Computation}
+\newtheorem{estimate}[theorem]{Estimate}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{remark*}{Remark}
+\crefname{computation}{Computation}{Computations}
+\crefname{estimate}{Estimate}{Estimates}
+
+% ---- notation --------------------------------------------------------------------------------------
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Pos}{\mathcal{P}}              % positions
+\newcommand{\Qq}{\mathcal{Q}}               % partitions of the set of positions
+\newcommand{\Gh}{\widehat{G}}               % the free product
+\newcommand{\BTM}{\ensuremath{\mathrm{BTM}}}
+\newcommand{\SSTM}{\ensuremath{\mathrm{SSTM}}}
+\newcommand{\OBTM}{\ensuremath{\mathrm{OBTM}}}
+\newcommand{\SSTMq}{\text{\SSTM-q}}        % quarter turns of single layers
+\newcommand{\DB}{D_{\BTM}}
+\newcommand{\DS}{D_{\SSTM}}
+\newcommand{\DO}{D_{\OBTM}}
+\newcommand{\ww}{\mathsf{w}}
+\newcommand{\cube}{\mbox{$4\times4\times4$}}
+\DeclareMathOperator{\Sym}{Sym}
+\DeclareMathOperator{\Alt}{Alt}
+\DeclareMathOperator{\Stab}{Stab}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\lay}{lay}
+\DeclareMathOperator{\ratio}{ratio}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+% names of Lean theorems; line breaks are allowed after underscores
+\ExplSyntaxOn
+\NewDocumentCommand{\lean}{m}
+ {
+  \group_begin: \ttfamily
+  \str_map_inline:nn {#1} { ##1 \str_if_eq:nnT {##1} { _ } { \penalty 50 \scan_stop: } }
+  \group_end:
+ }
+\ExplSyntaxOff
+
+% ---- colours of the figures ------------------------------------------------------------------------
+\definecolor{ink}{HTML}{222222}
+\definecolor{muted}{HTML}{666666}
+\definecolor{hair}{HTML}{E2E2E2}
+\definecolor{sblue}{HTML}{257DE0}
+\definecolor{sorange}{HTML}{F47230}
+\definecolor{saqua}{HTML}{00B894}
+
+\begin{document}
+
+\title[Counting lower bounds for the $4\times4\times4$ cube]%
+{Counting lower bounds for God's number\\ of the $4\times4\times4$ Rubik's Cube}
+\author{Ethan Stanwood}
+\date{December 2026}
+\subjclass[2020]{Primary 20B40; Secondary 05A15, 05C25, 68V20}
+\keywords{Rubik's Cube, God's number, growth of free products, permutation groups, Lean~4, formal verification}
+
+\begin{abstract}
+God's number of a twisty puzzle is the least number of moves that suffices to solve every position.
+For the \cube{} Rubik's Cube it is unknown.
+We prove lower bounds for it in the proof assistant Lean~4: $30$ if any block of layers may be turned, $33$ if only single layers may be turned, and $35$ if only outer blocks may be turned.
+The bounds come from counting.
+Move sequences are grouped into elements of a free product, and the number of these elements is compared with the number of positions, first for all positions together and then separately for each of the \num{3674160} states of the corner pieces.
+The bounds $30$ and $35$ are verified by the Lean kernel alone, the bound $30$ by means of a quotient of the set of corner states with \num{15309} classes; the bound $33$ also relies on the Lean compiler.
+If only quarter turns of single layers are allowed, the same count combined with a parity argument gives the bound $38$ instead of $37$; this result is computed and not proved in Lean.
+The values $30$, $33$ and $38$ were first announced by C.-H.~Lee.
+We then study how far the method reaches.
+Refining a partition of the positions never weakens the bound, and the finest partition gives God's number itself.
+With one more move, however, counting fails for the corner states, for every quotient group with fewer than $24!$ elements, and for every non-negative weight that is a sum of functions each of which depends on the corner state and one further piece.
+These negative results rest on short proofs and on exact computations or floating-point computations with controlled rounding errors, which are not part of the formal proof.
+\end{abstract}
+
+\maketitle
+
+% =====================================================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem and the bounds}
+\emph{God's number} of a twisty puzzle is the least $D$ such that every position can be solved in at most $D$ moves.
+For the $3\times3\times3$ cube it is $20$ if every turn of a face counts as one move~\cite{RKDD13,RKDD14}, and $26$ if only quarter turns are allowed~\cite{RD14}.
+For the \cube{} cube it is not known.
+This paper is about lower bounds for it.
+
+For the \cube{} cube one has to say what a move is.
+A \emph{block} is a non-empty set of at most three consecutive layers along one of the three axes, and a move turns a block by $90$, $180$ or $270$ degrees.
+We consider three metrics.
+\begin{itemize}
+\item \BTM{} (block turn metric): every block may be turned.
+\item \SSTM{} (single-slice turn metric): only single layers, which are also called slices, may be turned.
+\item \OBTM{} (outer-block turn metric): only blocks that contain an outer layer may be turned.
+\end{itemize}
+Let $\DB$, $\DS$ and $\DO$ be God's number in these metrics.
+Since every move of \SSTM{} or \OBTM{} is a move of \BTM, we have $\DB\le\DS$ and $\DB\le\DO$.
+A fourth metric, \SSTMq, in which a move is a quarter turn of a single layer, appears in \cref{ssec:quarter}.
+
+\begin{theorem}[\lean{gods_number_btm_30_kernel}, \lean{gods_number_sstm_33}, \lean{gods_number_obtm}]\label{thm:main}
+\[
+\DB\ge30,\qquad \DS\ge33,\qquad \DO\ge35 .
+\]
+\end{theorem}
+
+All three bounds are proved in Lean~4~\cite{Lean4} with the library Mathlib~\cite{Mathlib20}.
+The proofs of the first and the third are checked by the Lean kernel and rest only on Lean's three standard axioms.
+The proof of the second also relies on the Lean compiler, because one inequality between two numbers is evaluated by compiled code; see \cref{sec:lean}.
+\Cref{tab:bounds} compares the bounds with the best upper bounds that have been claimed.
+In 2015 Rokicki and Chen had announced the upper bounds $53$ in \BTM{} and \SSTM{} and $55$ in \OBTM{} (\url{http://forum.cubeman.org/?q=node/view/541}).
+
+\begin{table}[ht]
+\centering
+\caption{Bounds for God's number of the \cube{} cube.
+The lower bounds are proved in Lean; the entry ``no gain'' and the shares of positions are computed (exact integers).
+The upper bounds are taken from unrefereed publications on Zenodo, and we have not checked them.}
+\label{tab:bounds}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & \BTM & \SSTM & \OBTM\\
+\midrule
+Lower bound by counting over all positions & 29 & 32 & 35\\
+\quad checked by & kernel & kernel & kernel\\
+Lower bound by counting over one corner state & 30 & 33 & no gain\\
+\quad checked by & kernel & kernel and compiler & \\
+Share of positions that need at least that many moves & $\ge7.84\,\%$ & $\ge1.09\,\%$ & $\ge89.1\,\%$\\
+Upper bound (unrefereed) & 50 \cite{Seth26a} & 52 \cite{Byun26} & 52 \cite{Seth26b,Lv26}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The method}
+The bounds come from a counting argument.
+A sequence of moves is brought into the normal form of an element of the free product of three copies of $(\Z/4)^3$, one for each axis.
+The metric gives a cost function on this free product, and the number $T_d$ of elements of cost at most $d$ is easy to compute.
+If $T_d$ is smaller than the number $N\approx7.4\cdot10^{45}$ of positions, then some position needs more than $d$ moves.
+This gives the bounds $29$, $32$ and $35$ in \BTM, \SSTM{} and \OBTM, respectively.
+
+In a second step we divide the positions according to the state of their corner pieces.
+There are \num{3674160} corner states, and each of them occurs in the same number $F$ of positions.
+The elements of the free product, which we call words, are however distributed unevenly over the corner states.
+In \BTM{} there are $1.55$ times as many words of cost at most $29$ as there are positions, so the count over all positions proves nothing here.
+But a corner state that is hit least often, that is, to which the fewest words lead, receives only $0.41$ words for each of its positions, and so at least $58$ per cent of these positions need $30$ moves or more.
+
+\subsection{Earlier work and what is new}
+Counting move sequences by syllables, that is, by maximal runs of moves about the same axis, goes back to Hoey, who introduced it in 1981 and applied it in 1982 to quarter turns of outer blocks of the \cube{} cube, where, together with a parity argument, it gives the bound $41$~\cite{Hoey82,Rok11}.
+Rokicki computed the resulting bounds for cubes up to size $20$ in six metrics~\cite{Rok11}, and the values $29$, $32$ and $35$ are in his table.
+Hoey also proposed to ``divide the positions into buckets based on other quotients of the group'', for instance by the $729$ corner orientations, but expected this to be ``probably no help for the $4^3$ puzzle''.
+Dividing the positions in this way is the idea behind the bounds $30$ and $33$.
+
+Lee announced both values, obtained by counting over a corner state, in a research note of 17~December 2026 and a preprint of 22~December 2026~\cite{Lee26}; according to the documentation of that work, its full formal verification is still outstanding.
+In the Lean files that accompany Lee's work, the number of positions over the corner state and the large count of words are hypotheses, whereas here the whole argument is verified in Lean, starting from the definition of the cube (for $\DS\ge33$ with the help of the compiler).
+We also prove in Lean the bound $\DO\ge35$, which is in Rokicki's table and is quoted but not proved in Lee's work.
+For quarter turns of single layers Lee also obtained the bound $38$, and we confirm it by a computation (\cref{prop:quarter}).
+Lee's announcement came first, and we claim no priority for the numbers; new are the complete formal proof and the analysis of the limits of the method.
+In detail, this paper adds the following.
+\begin{enumerate}
+\item \emph{A complete formal proof.}
+The cube, its group, the count of positions, the normal form and the large counts are all formalised in Lean; beyond Lean's standard axioms, only the bound $33$ uses a further axiom, for one compiled evaluation.
+Our proof of $\DB\ge30$ requires trust only in the Lean kernel, including its built-in arithmetic for large natural numbers.
+To our knowledge, the bound $\DB\ge30$ is the first one for the \cube{} cube beyond plain counting that is checked by a proof kernel without trust in a compiler.
+\item \emph{Small quotients.}
+The bound $30$ already follows from a quotient of the corner states with \num{15309} classes, and the bound $33$ from one with \num{76545} classes.
+This is what makes the evaluation in the kernel feasible.
+\item \emph{The limits of the method.}
+Every partition $\Qq$ of the set of positions gives a lower bound $D_M(\Qq)$ for God's number $D_M$ in the metric $M$.
+Refining the partition can only improve $D_M(\Qq)$, and for the partition into single positions $D_M(\Qq)$ is God's number itself (\cref{prop:refine}).
+Hence counting has no limit in principle.
+For the partitions that can be tabulated, the picture is different.
+The corner states give exactly $30$, $33$ and $35$: with one more move, a state that is hit least often receives $17.84$, $17.91$ and $2.25$ words for each of its positions (\cref{comp:next}).
+No quotient group with fewer than $24!\approx6.2\cdot10^{23}$ elements gives more (\cref{prop:nogroup}).
+The corner state together with the place of one wing or the colour at one centre place does not give more either (\cref{comp:joint}), nor does any other partition that we tabulated (\cref{tab:quotients}).
+Finally, no non-negative weight function that is a sum of functions each of which depends on the corner state and one further piece can improve the bounds (\cref{prop:noweight}, which rests on \cref{prop:birkhoff,comp:joint}).
+\end{enumerate}
+
+\subsection{Status of the statements}\label{ssec:status}
+The paper contains statements with different kinds of support, and we label them accordingly.
+\begin{itemize}
+\item \textbf{Theorems, lemmas and corollaries} are proved in Lean~4; \cref{cor:few} is proved there for the two quotients that we use.
+The names of the Lean theorems are given in parentheses, and the text explains their proofs.
+\item \textbf{Propositions} are proved in the text.
+They have not been formalised.
+If a proof also uses a computation, we say so.
+\item \textbf{Computations} are results of programs that were run outside Lean.
+We say in each case whether they were obtained in exact integer arithmetic or in floating point.
+Single numbers of this kind in the running text are marked in the same way, unless they come from a table or from one of these statements.
+\Cref{app:checks} describes how they were checked.
+\item \textbf{Estimates} are heuristic.
+No bound depends on them.
+\item \textbf{Remarks} contain well-known facts or side results; we say what they rest on.
+\end{itemize}
+The main results rest on the following.
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+result & rests on\\
+\midrule
+$\DB\ge29$, $\DS\ge32$, $\DO\ge35$ and $\DB\ge30$ & Lean, kernel only\\
+$\DS\ge33$ & Lean, kernel and compiler\\
+some position needs at least $38$ moves in \SSTMq{} (\cref{prop:quarter}) & proof in the text, exact integers\\
+the corner states give no more than $30$, $33$ and $35$ (\cref{comp:next}) & exact integers\\
+no quotient group of order below $24!$ gives more (\cref{prop:nogroup}) & proof in the text, exact integers\\
+no partition in \cref{tab:joint,tab:quotients} gives more (\cref{comp:joint,comp:quotients}) & floating point\\
+no weight of the form \eqref{eq:sumform} gives more (\cref{prop:noweight}) & proof in the text, floating point\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Outline}
+\Cref{sec:cube} describes the cube and its group, \cref{sec:plain} the free product and the plain count, and \cref{sec:corner} the count over one corner state.
+\Cref{sec:quot} treats partitions and quotients in general and the small quotients used in Lean.
+\Cref{sec:limits,sec:weights} are about the limits of the method, \cref{sec:lean} is about the formal proof, and \cref{sec:disc} contains open problems.
+\Cref{app:integers} lists the exact integers, and \cref{app:checks} describes how the numbers were checked.
+
+% =====================================================================================================
+\section{The cube and its group}\label{sec:cube}
+
+\subsection{Stickers, layers and turns}
+Let $X$ be the set of all $x=(x_0,x_1,x_2)\in\{0,1,\dots,5\}^3$ with exactly one coordinate in $\{0,5\}$.
+Its $96$ elements are the \emph{places}; they are the unit squares on the surface of the cube, sixteen on each of the six \emph{faces} $x_a=0$ and $x_a=5$, where $a\in\Z/3$.
+The \emph{layer} of a place along the axis $a$ is
+\[
+\lay_a(x)=\min(\max(x_a,1),4)-1\in\{0,1,2,3\}.
+\]
+Layers $0$ and $3$ are the outer layers, and $1$ and $2$ are the inner layers.
+The quarter turn of the whole cube about the axis $a$ is
+\[
+o_a\colon (x_a,x_{a+1},x_{a+2})\longmapsto(x_a,\,5-x_{a+2},\,x_{a+1}).
+\]
+The \emph{layer turn} $r_{a,j}$ acts as $o_a$ on the places in layer $j$ along the axis $a$ and as the identity on all other places.
+Thus $o_a=r_{a,0}r_{a,1}r_{a,2}r_{a,3}$, and the four factors commute and have order $4$.
+Let $\Gamma\le\Sym(X)$ be the group generated by the twelve layer turns and let $O=\langle o_0,o_1,o_2\rangle$ be the group of the $24$ rotations of the cube.
+
+The group $\Gamma$ has four orbits of $24$ places each (\cref{fig:cube}).
+The first orbit consists of the \emph{corner} places, three for each of the eight corner pieces.
+The $24$ \emph{wings} are the pieces between the corners along the edges, two on each edge.
+A wing has two stickers, and they lie in different orbits $\ww$ and $\ww'$, so that each of these orbits contains one sticker of every wing.
+In particular, a wing cannot be flipped in its place.
+The fourth orbit consists of the \emph{centre} places, four on each face.
+The rotation group $O$ acts regularly on each of the four orbits.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.74cm,y=0.74cm,font=\small,text=ink]
+\definecolor{fc}{HTML}{D9D9D9}\definecolor{fw}{HTML}{DCEBFB}\definecolor{fv}{HTML}{B5D5F6}\definecolor{fz}{HTML}{FFFFFF}
+\newcommand{\cell}[4]{\fill[#4] (#1,#2) rectangle ++(1,1); \draw[muted,line width=0.4pt] (#1,#2) rectangle ++(1,1); \node at (#1+0.5,#2+0.5) {$#3$};}
+\cell{0}{3}{\mathsf{c}}{fc}\cell{1}{3}{\ww}{fw}\cell{2}{3}{\ww'}{fv}\cell{3}{3}{\mathsf{c}}{fc}
+\cell{0}{2}{\ww'}{fv}\cell{1}{2}{\mathsf{z}}{fz}\cell{2}{2}{\mathsf{z}}{fz}\cell{3}{2}{\ww}{fw}
+\cell{0}{1}{\ww}{fw}\cell{1}{1}{\mathsf{z}}{fz}\cell{2}{1}{\mathsf{z}}{fz}\cell{3}{1}{\ww'}{fv}
+\cell{0}{0}{\mathsf{c}}{fc}\cell{1}{0}{\ww'}{fv}\cell{2}{0}{\ww}{fw}\cell{3}{0}{\mathsf{c}}{fc}
+\node[anchor=north] at (2,-1.55) {(a)};
+% blocks
+\begin{scope}[xshift=5.6cm]
+\foreach \j in {0,1,2,3} {
+  \draw[hair,line width=0.6pt] (0.2,\j) -- (9.9,\j);
+  \node[anchor=east] at (0.05,\j+0.5) {\j};}
+\draw[hair,line width=0.6pt] (0.2,4) -- (9.9,4);
+\node[anchor=south,rotate=90] at (-0.75,2) {layer};
+\newcommand{\blk}[3]{\fill[sblue] (#1-0.17,#2+0.12) rectangle (#1+0.17,#3+0.88);}
+\blk{1}{0}{0}\blk{2}{1}{1}\blk{3}{2}{2}\blk{4}{3}{3}
+\blk{5}{0}{1}\blk{6}{1}{2}\blk{7}{2}{3}\blk{8}{0}{2}\blk{9}{1}{3}
+\node[anchor=east,font=\footnotesize] at (0.3,-0.35) {\BTM};
+\node[anchor=east,font=\footnotesize] at (0.3,-0.85) {\SSTM};
+\node[anchor=east,font=\footnotesize] at (0.3,-1.35) {\OBTM};
+\foreach \k in {1,...,9} \fill[ink] (\k,-0.35) circle[radius=1.7pt];
+\foreach \k in {1,2,3,4} \fill[ink] (\k,-0.85) circle[radius=1.7pt];
+\foreach \k in {1,4,5,7,8,9} \fill[ink] (\k,-1.35) circle[radius=1.7pt];
+\node[anchor=north] at (5,-1.55) {(b)};
+\end{scope}
+\end{tikzpicture}
+\caption{(a) The sixteen places on a face, seen from outside: corners $\mathsf c$, the two classes $\ww$ and $\ww'$ of wing stickers, and centres $\mathsf z$.
+(b) The nine blocks of layers along an axis; the dots show in which metrics a block may be turned.}
+\label{fig:cube}
+\end{figure}
+
+\subsection{Positions}
+A \emph{colouring} is a map $s$ from $X$ to the set of the six faces, whose elements serve as colours.
+The group $\Gamma$ acts on colourings by $(gs)(x)=s(g^{-1}x)$.
+Let $s_0$ be the colouring that maps each place to its own face.
+A colouring is \emph{solved} if it is constant on each face; this is the case for $s_0$ and for its images under rotations of the whole cube.
+
+In order to remove these rotations we hold one corner piece fixed.
+Let
+\[
+G=\langle r_{a,j}: a\in\Z/3,\ j=1,2,3\rangle .
+\]
+The group $G$ fixes the three places of the corner in the layers $(0,0,0)$.
+Conjugation by a rotation $o\in O$ maps $r_{a,j}$ to $r_{b,j}$ or to $r_{b,3-j}^{-1}$ for some axis $b$.
+Since $r_{a,0}\in Go_a$, it follows that $\Gamma=GO$, and $G\cap O=1$ because $O$ acts regularly on the corner places.
+The \emph{positions} of the cube are the elements of
+\[
+\Pos=Gs_0 .
+\]
+Every colouring in $\Gamma s_0$ is the image of exactly one element of $\Pos$ under exactly one rotation.
+Indeed, an element of $\Gamma=GO$ that fixes $s_0$ fixes the three places of the fixed corner, because the three colours of this corner occur together on no other piece.
+Since $O$ acts regularly on the corner places, such an element lies in $G$, and the uniqueness follows from $G\cap O=1$.
+We write $N=|\Pos|$ and $S=\Stab_G(s_0)$, so that $\Pos\cong G/S$.
+
+\begin{lemma}[\lean{solved_home}]\label{lem:home}
+If $g\in G$ and $gs_0$ is solved, then $gs_0=s_0$.
+\end{lemma}
+\begin{proof}
+The three places of the fixed corner keep their colours, so $gs_0$ agrees with $s_0$ on the three faces $x_a=0$.
+Consider a face $x_a=5$ and the corner that it shares with the two faces $x_b=0$, $b\neq a$.
+On these two faces the colours of $gs_0$ are correct.
+Apart from the piece in the fixed corner only one corner piece has these two colours, namely the one whose third colour is that of the face $x_a=5$.
+Hence the colour of this face is correct as well.
+\end{proof}
+
+\subsection{The structure of \texorpdfstring{$G$}{G}}
+\Cref{tab:cycles} shows how a quarter turn of a layer permutes the pieces.
+It follows that on $\Gamma$ the sign of the permutation of the centres equals the sign of the permutation of the corner pieces, whereas the sign of the permutation of the wings is independent of it.
+
+\begin{table}[ht]
+\centering
+\caption{Cycle type and sign of a quarter turn of one layer on the three kinds of pieces.}
+\label{tab:cycles}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+layer & corner pieces & wings & centres\\
+\midrule
+outer ($j=0,3$) & one 4-cycle, odd & two 4-cycles, even & one 4-cycle, odd\\
+inner ($j=1,2$) & trivial, even & one 4-cycle, odd & two 4-cycles, even\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{lemma}[\lean{cn_mem}, \lean{wg_mem}]\label{lem:alt}
+The group $G$ contains every even permutation of the $24$ centre places that fixes all other places, and every even permutation of the $24$ wings that fixes all other places.
+\end{lemma}
+\begin{proof}
+The Lean proof uses explicit words in the layer turns.
+For each of the two kinds of pieces there are $22$ words, and they act as the 3-cycles $(0\;1\;x)$ with $x=2,\dots,23$ on these pieces and trivially on all others.
+Such 3-cycles generate the alternating group.
+
+One can also see this without words.
+If the supports of two permutations $y$ and $z$ have a single point in common, then $yzy^{-1}z^{-1}$ is a 3-cycle.
+The supports of $r_{0,1}r_{1,1}r_{0,1}^{-1}$ and $r_{1,3}$ have only the centre place $(2,5,2)$ in common.
+Those of $r_{0,3}r_{1,1}r_{0,3}^{-1}$ and $r_{1,3}$ have only the places $(5,4,2)$ and $(4,5,2)$ in common, and these belong to one wing.
+Hence the first pair gives a 3-cycle of centres and the second pair a 3-cycle of wings.
+Since $G$ acts 2-transitively on the centres and on the wings (we checked this by computer, see \cref{app:checks}), the conjugates of these 3-cycles generate the two alternating groups, because any two points lie in the support of one of these conjugates, and 3-cycles whose supports connect all points generate the alternating group.
+\end{proof}
+
+Let $\pi$ be the restriction of the action of $G$ to the corner places.
+We call $C=\pi(G)$ the \emph{corner group} and its elements \emph{corner states}, and we write $\gamma_a=\pi(r_{a,3})$.
+The group $C$ is the group of the $2\times2\times2$ cube.
+It permutes the seven corner pieces that can move, and twists them subject to the condition that the sum of all twists is $0$, so that
+\[
+C\cong(\Z/3)^6\rtimes\Sym(7),\qquad |C|=7!\cdot3^6=\num{3674160}.
+\]
+Indeed, the turns $\gamma_a$ do not change the sum of the twists, so $C$ is contained in the group on the right, which gives ``$\le$''; \cref{lem:corner} gives ``$\ge$''.
+
+\begin{lemma}[\lean{chain}, \lean{corner_size}, \lean{corner_eq}]\label{lem:corner}
+There are \num{3674160} elements of $G$ with pairwise different images in $C$.
+If $g,h\in G$ and the colourings $gs_0$ and $hs_0$ agree on the corner places, then $\pi(g)=\pi(h)$.
+\end{lemma}
+\begin{proof}
+The first statement is proved along a chain of stabilisers of corner places; explicit words show that the orbits have at least $21$, $18$, $15$, $12$, $9$ and $6$ elements.
+For the second statement note that a corner sticker is determined by the three colours of its piece, read in cyclic order beginning with its own.
+The elements of $G$ respect this cyclic order.
+Therefore the colours of $gs_0$ on the corner places determine $\pi(g)^{-1}$.
+\end{proof}
+
+\begin{theorem}[\lean{many_positions}]\label{thm:positions}
+$24^6\cdot|\Pos|\ge\num{3674160}\cdot(24!/2)^2$.
+\end{theorem}
+\begin{proof}
+Let $t$ run through the \num{3674160} elements of \cref{lem:corner}, $\eta$ through the even permutations of the wings and $\zeta$ through the even permutations of the centres.
+By \cref{lem:alt} the elements $t\eta\zeta$ lie in $G$.
+The colouring $t\eta\zeta s_0$ determines $t$ by \cref{lem:corner}.
+It determines $\eta$, because a wing is determined by the colours of its stickers in $\ww$ and $\ww'$.
+Finally, it determines the colouring $\zeta s_0$ of the centre places, which is the same for at most $(4!)^6=24^6$ permutations $\zeta$.
+\end{proof}
+
+\begin{remark}\label{rem:exact}
+The exact number of positions is well known~\cite{Larsen85}:
+\begin{equation}\label{eq:N}
+N=\frac{7!\cdot3^6\cdot(24!)^2}{(4!)^6}
+ =\num{7401196841564901869874093974498574336000000000}.
+\end{equation}
+\Cref{thm:positions} gives a quarter of it, since only even permutations are used.
+The full number will follow from \cref{thm:sharp}.
+By \cref{lem:alt} and \cref{tab:cycles} the group $G$ consists of all triples of a corner state, a permutation of the wings and a permutation of the centres in which the first and the last have the same sign.
+Its order is $7!\cdot3^6\cdot(24!)^2/2\approx7.07\cdot10^{53}$, and $S$ is the group of even elements of $\Sym(4)^6$.
+\end{remark}
+
+\subsection{Moves and metrics}
+A move is given by an axis $a$, two layers $0\le i\le j\le3$ with $(i,j)\ne(0,3)$ and a number $t\in\{1,2,3\}$ of quarter turns; it acts as $r_{a,i}^t\cdots r_{a,j}^t$.
+In \BTM{} all these moves are allowed, in \SSTM{} those with $i=j$, and in \OBTM{} those with $i=0$ or $j=3$ (\cref{fig:cube}).
+For each metric $M$, God's number $D_M$ is the least $D$ such that every position can be turned into a solved colouring in at most $D$ allowed moves.
+In Lean the trivial move with $t=0$ is allowed as well, and in \BTM{} and \OBTM{} so is the rotation of all four layers.
+This makes the formal lower bounds slightly stronger than the ones stated here.
+
+% =====================================================================================================
+\section{Words and the plain count}\label{sec:plain}
+
+\subsection{A free product}
+For each axis $a$ let $V_a=\langle r_{a,1},r_{a,2},r_{a,3}\rangle\cong(\Z/4)^3$.
+An element of $V_a$ is written as $v=(v(1),v(2),v(3))$, which stands for $r_{a,1}^{v(1)}r_{a,2}^{v(2)}r_{a,3}^{v(3)}$.
+Let
+\[
+\Gh=V_0*V_1*V_2
+\]
+be the free product and $\varphi\colon\Gh\to G$ the natural homomorphism.
+Every element of $\Gh$ has a unique normal form $\omega=v_1v_2\cdots v_k$ with $1\ne v_i\in V_{a_i}$ and $a_i\ne a_{i+1}$.
+We call the elements of $\Gh$ \emph{words} and the $v_i$ the \emph{syllables} of $\omega$.
+
+Now fix a metric.
+The four layer turns about the axis $a$ generate $\Gamma_a=V_a\times\langle o_a\rangle\cong(\Z/4)^4$.
+For $v\in V_a$ let $\ell(v)$ be the length of $v$ in $V_a\cong\Gamma_a/\langle o_a\rangle$ with respect to the images of the moves about the axis $a$.
+In other words, $\ell(v)$ is the least number of moves about the axis $a$ whose product is $v$ up to a rotation of the whole cube.
+The \emph{cost} of a word is $\ell(\omega)=\sum_i\ell(v_i)$.
+For example, turning only layer~$1$ costs $1$ in \BTM{} and \SSTM{} but $2$ in \OBTM.
+In all three metrics $\ell(v)\le3$ for all $v$, and $\ell$ is invariant under inversion and under the symmetries of the cube.
+We put
+\[
+B_d=\{\omega\in\Gh:\ell(\omega)\le d\},\qquad T_d=|B_d|.
+\]
+
+\begin{lemma}[\lean{normal_form}]\label{lem:normal}
+Every product $m_1m_2\cdots m_d$ of $d$ moves is equal to $\varphi(\omega)o$ for some $\omega\in B_d$ and $o\in O$.
+\end{lemma}
+\begin{proof}
+We use induction on $d$.
+Let $m_1\cdots m_{d-1}=\varphi(\omega)o$ with $\omega\in B_{d-1}$.
+The rotation $o$ maps layers to layers, so $om_do^{-1}$ is again a move, about an axis $b$, say (\lean{conj_table}).
+We write it as $\varphi(v)o_b^t$ with $v\in V_b$ and $\ell(v)\le1$.
+Then $m_1\cdots m_d=\varphi(\omega v)\,o_b^to$.
+If the last syllable of $\omega$ lies in $V_b$, then $v$ is absorbed into it, and otherwise $v$ is trivial or a new syllable.
+In all cases $\ell(\omega v)\le\ell(\omega)+1$.
+\end{proof}
+
+\begin{lemma}[\lean{ball_of_solvable}]\label{lem:ball}
+Let $g\in G$.
+If $gs_0$ can be solved in at most $d$ moves, then $gs_0=\varphi(\omega)s_0$ for some $\omega\in B_d$.
+\end{lemma}
+\begin{proof}
+Let $m_k\cdots m_1gs_0$ be solved with $k\le d$.
+By \cref{lem:normal} we have $m_1^{-1}\cdots m_k^{-1}=\varphi(\omega)o$ with $\omega\in B_d$ and $o\in O$, so $o^{-1}\varphi(\omega)^{-1}gs_0$ is solved.
+Then $\varphi(\omega)^{-1}gs_0$ is solved as well, and it equals $s_0$ by \cref{lem:home}.
+\end{proof}
+
+\subsection{The counting principle}
+For a position $p$ let $W_d(p)$ be the number of $\omega\in B_d$ with $\varphi(\omega)s_0=p$, and for a set $E\subseteq\Pos$ let $W_d(E)=\sum_{p\in E}W_d(p)$.
+We say that a word $\omega$ \emph{hits} the position $\varphi(\omega)s_0$ and the corner state $\pi(\varphi(\omega))$.
+Thus $W_d(\Pos)=T_d$.
+By \cref{lem:ball}, $W_d(p)\ge1$ for every position $p$ that can be solved in at most $d$ moves.
+This gives the principle on which everything below rests:
+\begin{equation}\label{eq:principle}
+\text{if }W_d(E)<|E|,\text{ then at least }|E|-W_d(E)\text{ positions in }E\text{ need more than }d\text{ moves.}
+\end{equation}
+We call $d$ the \emph{depth} of the count.
+
+\subsection{The number of words}
+Let $A_c$ be the number of $v\in V_a$ with $\ell(v)=c$; by symmetry it does not depend on $a$.
+Let $A(x)=A_1x+A_2x^2+A_3x^3$ be the \emph{axis polynomial}.
+There are $3\cdot2^{k-1}$ sequences of $k\ge1$ axes without repeated neighbours, so
+\begin{equation}\label{eq:Td}
+\sum_{d\ge0}T_dx^d=\frac1{1-x}\Bigl(1+\sum_{k\ge1}3\cdot2^{k-1}A(x)^k\Bigr)=\frac1{1-x}\Bigl(1+\frac{3A(x)}{1-2A(x)}\Bigr).
+\end{equation}
+Hence $T_d$ grows like $\lambda^d$, where $\lambda>1$ is defined by $2A(1/\lambda)=1$.
+We compare $T_d$ with the number of positions and write
+\[
+R_d=T_d/N .
+\]
+
+\begin{theorem}[\lean{ball_cover}, \lean{lower_bound}]\label{thm:plain}
+If $24^6\cdot T_d<\num{3674160}\cdot(24!/2)^2$, then some position needs more than $d$ moves.
+\end{theorem}
+\begin{proof}
+By \cref{thm:positions} the hypothesis implies $T_d<|\Pos|$.
+Now apply \eqref{eq:principle} with $E=\Pos$.
+\end{proof}
+
+\begin{corollary}[\lean{gods_number_btm}, \lean{gods_number_sstm}, \lean{gods_number_obtm}]\label{cor:plain}
+\[
+\DB\ge29,\qquad \DS\ge32,\qquad \DO\ge35 .
+\]
+\end{corollary}
+
+The numbers behind the corollary are shown in \cref{tab:plain}.
+The hypothesis of \cref{thm:plain} says that $R_d<1/4$.
+A factor of $4$ is lost in \cref{thm:positions}, but it does not matter here: at the next depth $R_d$ exceeds $1$, so the plain count proves nothing more even with the exact value of $N$.
+
+\begin{table}[ht]
+\centering
+\caption{The axis polynomials (proved in Lean: \lean{btm_nums}, \lean{sstm_nums}, \lean{obtm_nums}), the growth rates $\lambda$ and the ratios $R_d=T_d/N$ (both computed) near the last depth $d$ at which the plain count works.}
+\label{tab:plain}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+metric & $A(x)$ & $\lambda$ & $d$ & $R_d$ & $R_{d+1}$ & $R_{d+2}$\\
+\midrule
+\BTM & $18x+43x^2+2x^3$ & 38.25 & 28 & 0.0405 & 1.549 & 59.26\\
+\SSTM & $12x+45x^2+6x^3$ & 27.31 & 31 & 0.0631 & 1.722 & 47.03\\
+\OBTM & $9x+27x^2+27x^3$ & 20.73 & 34 & 0.1089 & 2.257 & 46.79\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The generating function in the group ring}
+All counts in this paper are images of a single formula.
+It is the usual formula for the growth series of a free product, read in the group ring (see for example A.~Mann, \emph{How Groups Grow}, Cambridge University Press, 2012, Proposition~1.5, and P.~de~la~Harpe, \emph{Topics in Geometric Group Theory}, University of Chicago Press, 2000, Chapter~VI).
+
+\begin{proposition}\label{prop:series}
+In the ring of formal power series over $\Z[\Gh]$ let $\mathcal{V}_a(x)=\sum_{v\in V_a}x^{\ell(v)}v$ and $L(x)=\sum_{\omega\in\Gh}x^{\ell(\omega)}\omega$.
+Then
+\[
+L(x)=\bigl(\mathcal{V}_0(x)^{-1}+\mathcal{V}_1(x)^{-1}+\mathcal{V}_2(x)^{-1}-2\bigr)^{-1}.
+\]
+\end{proposition}
+\begin{proof}
+The series $\mathcal{V}_a(x)$ is invertible because its constant term is $1$.
+Let $L_a$ be the sum of $x^{\ell(\omega)}\omega$ over all words whose last syllable lies in $V_a$.
+Such a word arises from exactly one word not ending in $V_a$ by appending a non-trivial $v\in V_a$, so $L_a=(L-L_a)(\mathcal{V}_a(x)-1)$, that is, $L_a=L\,(1-\mathcal{V}_a(x)^{-1})$.
+Since $L=1+L_0+L_1+L_2$, this gives $L\,\bigl(\sum_a\mathcal{V}_a(x)^{-1}-2\bigr)=1$.
+\end{proof}
+
+A representation of $\Gh$, in particular every representation of $G$, can be applied to both sides.
+The trivial character maps $\mathcal{V}_a(x)$ to $1+A(x)$; after division by $1-x$ this gives \eqref{eq:Td}.
+The permutation representation of $G$ on a coset space counts the words that lead to each coset, and a sign character counts words with signs.
+In practice we use the recurrences that correspond to the formula.
+
+\begin{remark}\label{rem:window}
+The map $\varphi$ is not injective, and one can try to count fewer sequences.
+A sequence of moves may be discarded as soon as it contains a run of at most $k$ consecutive moves whose product, up to a rotation, is also the product of a shorter sequence, or of one of the same length that comes earlier in a fixed order.
+For the first $k$ moves, counted from the solved position, it is even enough that the two sequences lead to the same position.
+The remaining sequences are recognised by a finite automaton.
+In \BTM{} with $k=6$ this lowers $R_{29}$ from $1.549$ to $1.114$ and $R_{30}$ from $59.26$ to $42.11$ (computed in floating point by a single run of one program, see \cref{app:checks}).
+That is not enough to gain a move.
+\end{remark}
+
+% =====================================================================================================
+\section{Counting over one corner state}\label{sec:corner}
+
+The principle \eqref{eq:principle} can be applied to any set of positions.
+In this section we take all positions with a given corner state.
+Both sides of the inequality must then be determined: the number of positions with that corner state and the number of words that lead to it.
+
+\subsection{The number of positions over a corner state}
+For $\sigma\in C$ let $\Pos_\sigma=\{gs_0:g\in G,\ \pi(g)=\sigma\}$.
+By \cref{lem:corner} the sets $\Pos_\sigma$ form a partition of $\Pos$.
+Let
+\[
+F=\frac{(24!)^2}{24^6}=\num{2014391545704297545527166474649600000000}\approx2.01\cdot10^{39}.
+\]
+Permutations $\eta$ of the wings and $\zeta$ of the centres act on $X$, trivially on all other places, and we write $(\eta,\zeta)s_0$ for the colouring that they produce from $s_0$, even if $(\eta,\zeta)$ does not lie in $G$.
+
+\begin{lemma}[\lean{all_wings_centres}]\label{lem:allwc}
+For every permutation $\eta$ of the wings and every permutation $\zeta$ of the centres there is a $g\in G$ with $\pi(g)=1$ and $gs_0=(\eta,\zeta)s_0$.
+\end{lemma}
+\begin{proof}
+The turn $r=r_{0,1}$ of an inner layer is trivial on the corners and odd on the wings.
+Let $u=1$ if $\eta$ is even and $u=r$ if $\eta$ is odd, and let $u_{\mathrm w}$ and $u_{\mathrm z}$ be its actions on the wings and on the centres.
+Then $\eta'=u_{\mathrm w}^{-1}\eta$ is even.
+If $u_{\mathrm z}^{-1}\zeta$ is even, let $\zeta'=u_{\mathrm z}^{-1}\zeta$.
+Otherwise let $\zeta'=u_{\mathrm z}^{-1}\zeta z$, where $z$ exchanges two centre places on the same face; this does not change the colouring, since $zs_0=s_0$.
+In both cases $\zeta'$ is even, and $g=u\cdot(\eta',\zeta')$ has the required properties by \cref{lem:alt}.
+\end{proof}
+
+\begin{theorem}[\lean{many_positions_corner_sharp}]\label{thm:sharp}
+$|\Pos_\sigma|\ge F$ for every $\sigma\in C$.
+\end{theorem}
+\begin{proof}
+Let $\sigma=\pi(t)$ with $t\in G$.
+By \cref{lem:allwc} the colourings $t(\eta,\zeta)s_0$ lie in $\Pos_\sigma$.
+Such a colouring determines $\eta$, because a wing is determined by the colours of its two stickers, and it determines $\zeta$ up to the $(4!)^6=24^6$ permutations that preserve the colours of $s_0$.
+\end{proof}
+
+Conversely, a position in $\Pos_\sigma$ is determined by the arrangement of its wings and the colouring of its centre places, so that $|\Pos_\sigma|=F$ and $N=|C|\cdot F$, which is \eqref{eq:N}.
+The exact constant is important.
+If one uses only even permutations, as in \cref{thm:positions}, then one gets $F/4$ positions, and the decisive ratios $0.41$ and $0.60$ in \cref{tab:corner} below are replaced by $1.66$ and $2.39$.
+The method then proves nothing new.
+
+\subsection{The number of words over a corner state}
+Corner places lie only in the layers $0$ and $3$ of each axis.
+Therefore a syllable acts on the corners through its last coordinate alone.
+
+\begin{lemma}[\lean{corner_layer}, \lean{ft_corner}]\label{lem:cornerlayer}
+$\pi(\varphi(v))=\gamma_a^{v(3)}$ for all $v\in V_a$.
+\end{lemma}
+
+Let $A_{q,c}$ be the number of $v\in V_a\setminus\{1\}$ with $v(3)=q$ and $\ell(v)=c$; see \cref{tab:Aqc}.
+In particular $15$ of the $63$ non-trivial elements of $V_a$ fix all corners.
+
+\begin{table}[ht]
+\centering
+\caption{The numbers $A_{q,c}$ of syllables that turn the corners by $q$ quarter turns and have cost $c$.
+The columns for \BTM{} and \SSTM{} are proved in Lean (\lean{btm_cornerNum}, \lean{sstm_cornerNum}), the one for \OBTM{} is computed.}
+\label{tab:Aqc}
+\begin{tabular}{@{}c@{\qquad}rrr@{\qquad}rrr@{\qquad}rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\BTM\qquad} & \multicolumn{3}{c}{\SSTM\qquad} & \multicolumn{3}{c}{\OBTM}\\
+$q$ & $c=1$ & $2$ & $3$ & $c=1$ & $2$ & $3$ & $c=1$ & $2$ & $3$\\
+\midrule
+0 & 9 & 6 & 0 & 6 & 9 & 0 & 0 & 9 & 6\\
+1 & 3 & 12 & 1 & 2 & 12 & 2 & 3 & 6 & 7\\
+2 & 3 & 13 & 0 & 2 & 12 & 2 & 3 & 6 & 7\\
+3 & 3 & 12 & 1 & 2 & 12 & 2 & 3 & 6 & 7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For $\sigma\in C$ let $W_d(\sigma)$ be the number of $\omega\in B_d$ with $\pi(\varphi(\omega))=\sigma$; this is $W_d(\Pos_\sigma)$ in the notation of \cref{sec:plain}.
+Let $E_{m,a}(\sigma)$ be the number of words of cost $m$ with corner state $\sigma$ whose last syllable lies in $V_a$, and let $\overline{E}_{m,a}(\sigma)$ be the number of words of cost $m$ with corner state $\sigma$ that are empty or do not end in $V_a$.
+With $\overline{E}_{m,a}=0$ for $m<0$ and $E_{0,a}=0$ we have
+\begin{equation}\label{eq:rec}
+\begin{split}
+E_{m,a}(\sigma)&=\sum_{q\in\Z/4}\;\sum_{c=1}^{3}A_{q,c}\,\overline{E}_{m-c,a}(\sigma\gamma_a^{-q})\qquad(m\ge1),\\
+\overline{E}_{m,a}(\sigma)&=[m=0][\sigma=1]+\sum_{b\ne a}E_{m,b}(\sigma),\\
+W_d(\sigma)&=[\sigma=1]+\sum_{m=1}^{d}\sum_{a}E_{m,a}(\sigma).
+\end{split}
+\end{equation}
+
+\begin{theorem}[\lean{ball_cover_corner}, \lean{lower_bound_perCorner}]\label{thm:corner}
+If $24^6\cdot W_d(\sigma)<(24!)^2$ for some $\sigma\in C$, then some position needs more than $d$ moves.
+\end{theorem}
+\begin{proof}
+By \cref{thm:sharp} the hypothesis implies $W_d(\Pos_\sigma)<|\Pos_\sigma|$, and we can apply \eqref{eq:principle} with $E=\Pos_\sigma$.
+\end{proof}
+
+By \eqref{eq:principle}, at least $F-W_d(\sigma)$ positions with corner state $\sigma$ need more than $d$ moves.
+
+\subsection{Symmetries}\label{ssec:sym}
+Let $\Omega$ be the group of all $48$ symmetries of the cube $\{0,\dots,5\}^3$, including the reflections.
+It acts on $X$ and contains $O$.
+
+\begin{proposition}\label{prop:sym}
+For $\kappa\in\Omega$ and $g\in G$ there is a unique $g^\kappa\in G$ with $\kappa g\kappa^{-1}\in g^\kappa O$, and $\sigma^\kappa:=\pi(g^\kappa)$ depends only on $\kappa$ and $\sigma=\pi(g)$.
+In each of the three metrics
+\[
+W_d(\sigma^\kappa)=W_d(\sigma)=W_d(\sigma^{-1})\qquad\text{for all }d\ge0,\ \sigma\in C,\ \kappa\in\Omega.
+\]
+\end{proposition}
+\begin{proof}
+A symmetry maps layers to layers, and so $\kappa$ normalises $\Gamma=GO$ and $O$.
+Since $G\cap O=1$, the element $g^\kappa$ exists and is unique.
+The same argument works for the action on the corner places alone, where $O$ acts regularly and $C$ has fixed points; hence $\pi(g^\kappa)$ depends only on $\kappa$ and $\pi(g)$.
+
+Let $\omega=v_1\cdots v_k$ be a word.
+In $\kappa\varphi(\omega)\kappa^{-1}=\prod_i\kappa\varphi(v_i)\kappa^{-1}$ every factor is a product of layer turns about one axis.
+We go through the factors from left to right.
+Each time we write the current factor as a product of an element of some $V_b$ and a power of $o_b$, and we move this rotation to the right, where it permutes the layer turns up to inversion.
+The result is a word $\omega^\kappa$ with $\varphi(\omega^\kappa)=\varphi(\omega)^\kappa$.
+Its syllables have the same costs as those of $\omega$, since $\ell$ is defined up to rotations and is invariant under symmetries.
+Neighbouring syllables still belong to different axes, because $o_b$ preserves the axis $b$.
+The syllables of $\omega$ and the accumulated rotation can be recovered from $\omega^\kappa$ from left to right, so $\omega\mapsto\omega^\kappa$ is injective.
+Since it preserves the cost and $B_d$ is finite, it is a bijection of $B_d$, and this proves the first equation.
+The second one follows in the same way from the bijection $\omega\mapsto\omega^{-1}$.
+\end{proof}
+
+Although $\kappa$ is written as an exponent, it acts from the left: $(\sigma^\kappa)^{\kappa'}=\sigma^{\kappa'\kappa}$, because $g^\kappa$ is unique.
+The group $\Omega$ has \num{77802} orbits on $C$, and if $\sigma$ and $\sigma^{-1}$ are identified, then \num{40296} classes remain; both numbers were computed (exact integers).
+By \cref{comp:corner} below, $W_d$ takes exactly \num{40296} different values for each metric and each depth $d$ in \cref{tab:corner}.
+Thus the symmetries of \cref{prop:sym} are the only reason why two of these numbers coincide.
+
+\subsection{Results}\label{ssec:results}
+\begin{computation}[exact integers]\label{comp:corner}
+The recurrence \eqref{eq:rec} was evaluated on all \num{3674160} corner states.
+The results near the depths at which the count over corner states stops working are shown in \cref{tab:corner,fig:ratios}, and the integers are listed in \cref{app:integers}.
+For each metric and each depth $d$ in \cref{tab:corner}, $W_d$ takes exactly \num{40296} different values.
+\end{computation}
+
+\begin{table}[ht]
+\centering
+\caption{Counting over corner states (exact integers, rounded).
+The last column is the lower bound $\sum_\sigma\max(0,F-W_d(\sigma))/N$ for the share of all positions that need more than $d$ moves; it is rounded down.}
+\label{tab:corner}
+\begin{tabular}{@{}lcrrrr@{}}
+\toprule
+metric & $d$ & $R_d$ & $\min_\sigma W_d(\sigma)/F$ & states with $W_d(\sigma)<F$ & share\\
+\midrule
+\BTM & 28 & 0.0405 & 0.00953 & \num{3670236} & 96.06\,\%\\
+ & 29 & 1.549 & \textbf{0.4148} & \num{1650984} & 7.84\,\%\\
+ & 30 & 59.26 & 17.844 & 0 & --\\[2pt]
+\SSTM & 31 & 0.0631 & 0.01977 & \num{3669372} & 93.82\,\%\\
+ & 32 & 1.722 & \textbf{0.5979} & \num{511536} & 1.09\,\%\\
+ & 33 & 47.03 & 17.912 & 0 & --\\[2pt]
+\OBTM & 34 & 0.1089 & 0.1083 & \num{3674160} & 89.11\,\%\\
+ & 35 & 2.257 & 2.248 & 0 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=3 by 1,horizontal sep=0.55cm,yticklabels at=edge left},
+  width=0.375\textwidth,height=5.3cm,
+  ymode=log,ymin=0.004,ymax=300,
+  ytick={0.01,0.1,1,10,100},yticklabels={0.01,0.1,1,10,100},
+  minor tick style={draw=none},major tick style={draw=none},
+  ymajorgrids,major grid style={hair,line width=0.4pt},
+  axis line style={muted,line width=0.4pt},axis x line*=bottom,axis y line*=left,
+  tick label style={font=\footnotesize,text=ink},label style={font=\footnotesize,text=ink},title style={font=\small,text=ink,yshift=-3pt},
+  xlabel={depth $d$},clip=false]
+\nextgroupplot[title={\BTM},xmin=27.7,xmax=30.3,xtick={28,29,30},ylabel={words per position},
+  legend to name=ratiolegend,legend columns=3,legend style={draw=none,font=\footnotesize,column sep=6pt,text=ink}]
+\addplot[sblue,line width=1.1pt,mark=*,mark size=2.2pt] coordinates {(28,0.0405) (29,1.5491) (30,59.255)};
+\addlegendentry{average, $R_d$}
+\addplot[sorange,line width=1.1pt,mark=square*,mark size=2.1pt] coordinates {(28,0.009526) (29,0.414793) (30,17.844)};
+\addlegendentry{least-hit corner state}
+\addplot[muted,dashed,line width=0.7pt] coordinates {(27.7,1) (30.3,1)};
+\addlegendentry{one word per position}
+\node[font=\scriptsize,anchor=south east,text=ink] at (axis cs:28.97,1.65) {1.55};
+\node[font=\scriptsize,anchor=north west,text=ink] at (axis cs:29.03,0.40) {0.41};
+\nextgroupplot[title={\SSTM},xmin=30.7,xmax=33.3,xtick={31,32,33}]
+\addplot[sblue,line width=1.1pt,mark=*,mark size=2.2pt] coordinates {(31,0.0631) (32,1.7222) (33,47.035)};
+\addplot[sorange,line width=1.1pt,mark=square*,mark size=2.1pt] coordinates {(31,0.019773) (32,0.597853) (33,17.912)};
+\addplot[muted,dashed,line width=0.7pt] coordinates {(30.7,1) (33.3,1)};
+\node[font=\scriptsize,anchor=south east,text=ink] at (axis cs:31.97,1.85) {1.72};
+\node[font=\scriptsize,anchor=north west,text=ink] at (axis cs:32.03,0.58) {0.60};
+\nextgroupplot[title={\OBTM},xmin=33.7,xmax=36.3,xtick={34,35,36}]
+\addplot[sblue,line width=1.1pt,mark=*,mark size=2.9pt] coordinates {(34,0.1089) (35,2.2571) (36,46.791)};
+\addplot[sorange,line width=1.1pt,mark=square*,mark size=1.5pt] coordinates {(34,0.1083) (35,2.2482) (36,46.650)};
+\addplot[muted,dashed,line width=0.7pt] coordinates {(33.7,1) (36.3,1)};
+\node[font=\scriptsize,anchor=south east,text=ink] at (axis cs:34.95,2.5) {2.26 and 2.25};
+\end{groupplot}
+\node at ($(group c2r1.south)+(0,-1.25cm)$) {\pgfplotslegendfromname{ratiolegend}};
+\end{tikzpicture}
+\caption{Words of cost at most $d$ per position: the average over all positions and the value for the least-hit corner state.
+A value below $1$ proves that some position needs more than $d$ moves.}
+\label{fig:ratios}
+\end{figure}
+
+Thus counting over a corner state gains one move in \BTM{} and in \SSTM, and it gains nothing in \OBTM.
+The difference is explained by how often a word moves the corners.
+A word of cost at most $29$ in \BTM{} has $27.4$ syllables on average, but only $14.3$ of them act non-trivially on the corners (computed from \eqref{eq:Td} with a second variable for the number of syllables).
+For \SSTM{} and cost at most $32$ the numbers are $28.6$ and $15.3$.
+In \OBTM, where turning only an inner layer costs $2$, a word of cost at most $34$ has $29.9$ syllables on average, and $28.7$ of them move corners.
+After so many steps in a group of order \num{3674160} the distribution is almost even.
+
+The numbers $W_d(\sigma)$ tend to decrease with the distance of $\sigma$ from $1$ in the $2\times2\times2$ cube; see \cref{tab:distance}.
+The states that are hit least often have the maximal distance $11$.
+In \BTM{} at $d=29$ and in \SSTM{} at $d=32$ they are the same $48$ states, which form one class under the symmetries of \cref{prop:sym}.
+
+\begin{table}[ht]
+\centering
+\caption{The range of $W_d(\sigma)/F$, and the number of corner states with $W_d(\sigma)<F$, by the distance of $\sigma$ from the identity in the $2\times2\times2$ cube, where every turn of a face counts as one move (exact integers, rounded).}
+\label{tab:distance}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{\BTM, $d=29$} & \multicolumn{2}{c}{\SSTM, $d=32$}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+distance & states & range & below $F$ & range & below $F$\\
+\midrule
+0 & 1 & 912.04 & 0 & 622.92 & 0\\
+1 & 9 & 649.6--681.0 & 0 & 448.4--471.0 & 0\\
+2 & 54 & 325.3--424.7 & 0 & 229.9--302.7 & 0\\
+3 & 321 & 133.6--361.8 & 0 & 97.70--262.8 & 0\\
+4 & \num{1847} & 48.26--274.8 & 0 & 36.99--204.7 & 0\\
+5 & \num{9992} & 15.56--59.78 & 0 & 12.71--50.10 & 0\\
+6 & \num{50136} & 4.955--39.83 & 0 & 4.489--35.10 & 0\\
+7 & \num{227536} & 1.741--39.59 & 0 & 1.817--35.67 & 0\\
+8 & \num{870072} & 0.837--10.84 & \num{15072} & 1.022--10.56 & 0\\
+9 & \num{1887748} & 0.540--3.572 & \num{1019664} & 0.733--3.857 & \num{153696}\\
+10 & \num{623800} & 0.448--1.723 & \num{613604} & 0.632--2.032 & \num{355220}\\
+11 & \num{2644} & 0.415--0.785 & \num{2644} & 0.598--1.035 & \num{2620}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{Quarter turns}\label{ssec:quarter}
+Counting over one corner state also improves the bound for \SSTMq{} (called SSQTM in~\cite{Lee26} and q-s in~\cite{Rok11}), the metric in which a move is a quarter turn of a single layer, so that a half turn costs~$2$.
+By \cref{tab:cycles}, a quarter turn of an outer layer changes the sign of the permutation of the corner pieces but not the sign of the permutation of the wings, and for an inner layer it is the other way round.
+Hence every move changes the product of the two signs, and a rotation of the whole cube, which consists of two turns of each kind, preserves it.
+We call a position \emph{even} if this product is~$1$.
+An even position can only be solved in an even number of moves.
+Hoey used the sign of the corner permutation in the same way for quarter turns of outer blocks~\cite{Hoey82}.
+For every $\sigma\in C$ exactly half of the positions in $\Pos_\sigma$ are even, because by \cref{lem:allwc} every arrangement of the wings occurs in the same number of them.
+
+The proofs of \cref{lem:normal,lem:ball} use only that the set of moves is closed under inversion and under conjugation by rotations, so both lemmas also hold for \SSTMq.
+By the definition of $\ell$, the element $\varphi(\omega)$ is a product of $\ell(\omega)$ moves and a rotation, so the position $\varphi(\omega)s_0$ is even if and only if $\ell(\omega)$ is even.
+An even position that can be solved in at most $37$ quarter turns can be solved in at most $36$, because their number is even.
+Hence it is equal to $\varphi(\omega)s_0$ for a word $\omega$ of even cost at most $36$.
+
+\begin{computation}[exact integers]\label{comp:quarter}
+In \SSTMq{} the axis polynomial is $8x+22x^2+24x^3+9x^4$, and the recurrence \eqref{eq:rec}, with $c\le4$ in place of $c\le3$, was evaluated on all corner states.
+Let $W^+(\sigma)$ be the number of words of even cost at most $36$ with corner state $\sigma$.
+Then
+\begin{align*}
+\min_{\sigma}W^+(\sigma)&=\num{516558309204839324658795491559030915072},\\
+F/2&=\num{1007195772852148772763583237324800000000},
+\end{align*}
+and the ratio of the two numbers is $0.512868$.
+For all corner states together there are $1.53$ words of even cost at most $36$ for every even position.
+\end{computation}
+
+\begin{proposition}\label{prop:quarter}
+In \SSTMq{} some position needs at least $38$ moves.
+\end{proposition}
+\begin{proof}
+By \cref{comp:quarter} there is a $\sigma\in C$ with $W^+(\sigma)<F/2$.
+So some even position in $\Pos_\sigma$ is not reached by a word of even cost at most $36$, and it needs more than $37$ moves.
+\end{proof}
+
+This proposition rests on a computation; it is not proved in Lean.
+Without the corner states one gets $37$, the value in Rokicki's table~\cite{Rok11}, and parity alone does not improve it, because by \cref{comp:quarter} there are more words of even cost at most $36$ than even positions.
+Lee~\cite{Lee26} obtained the bound $38$ before us by the same argument, and the count given there is equal to the minimum above.
+
+% =====================================================================================================
+\section{Partitions and quotients}\label{sec:quot}
+
+\subsection{The bound given by a partition}
+We now consider the method in general.
+Let $M$ be one of the three metrics.
+
+\begin{definition}\label{def:DQ}
+Let $\Qq$ be a partition of $\Pos$.
+The elements of $\Qq$ are called parts or classes.
+We denote by $D_M(\Qq)$ the least $d$ such that $W_d(E)\ge|E|$ for all parts $E\in\Qq$.
+\end{definition}
+
+Such a $d$ exists, as we shall see in the proof of \cref{prop:refine}.
+If $d<D_M(\Qq)$, then $W_d(E)<|E|$ for some $E\in\Qq$, and some position needs more than $d$ moves by \eqref{eq:principle}.
+So $D_M\ge D_M(\Qq)$ is the lower bound that counting over the parts of $\Qq$ gives.
+Since $W_d(E)$ does not decrease when $d$ grows, a partition that fails at some depth also fails at all later depths.
+In this notation the results of the previous sections are
+\[
+\DB(\{\Pos\})=29,\quad\DS(\{\Pos\})=32,\quad\DO(\{\Pos\})=35
+\]
+for the trivial partition and $30$, $33$ and $35$ for the partition into the sets $\Pos_\sigma$, which we call the \emph{corner partition}.
+
+\begin{proposition}\label{prop:refine}
+\textup{(a)} If the partition $\Qq'$ refines $\Qq$, then $D_M(\Qq)\le D_M(\Qq')\le D_M$.
+
+\textup{(b)} For the partition $\Qq$ into single positions $D_M(\Qq)=D_M$.
+\end{proposition}
+\begin{proof}
+(a) If $W_d(E')\ge|E'|$ for all $E'\in\Qq'$, then we take the sum over all $E'$ contained in a part $E\in\Qq$ and get $W_d(E)\ge|E|$.
+This proves the first inequality.
+For $d=D_M$ we have $W_d(p)\ge1$ for every position $p$ by \cref{lem:ball}, hence $W_d(E)\ge|E|$ for every part $E$ of every partition.
+This shows that the numbers $D_M(\Qq)$ exist, and it proves the second inequality.
+
+(b) We have to show that $W_d(p)=0$ if the position $p$ needs more than $d$ moves; this is the converse of \cref{lem:ball}.
+Let $p=\varphi(\omega)s_0$ with $\omega\in B_d$.
+Every syllable $v\in V_a$ of $\omega$ is a product of $\ell(v)$ moves and a power of $o_a$.
+We move these rotations to the right, which turns moves into moves, and get $\varphi(\omega)=m_1\cdots m_ko$ with $k\le d$ moves $m_i$ and a rotation $o\in O$.
+Then $m_k^{-1}\cdots m_1^{-1}p=os_0$ is solved, and $p$ needs at most $d$ moves.
+\end{proof}
+
+Thus $D_M(\Qq)$ grows weakly from the bound of the plain count to God's number when the trivial partition is refined step by step to the finest one.
+In principle the method is complete, and only the size of the tables limits it.
+The useful partitions are those for which the numbers $W_d(E)$ can be computed without a list of all positions.
+Those considered below come from coset spaces of $G$: the part that contains $gs_0$ is determined by $gH$ or by $Hg$ for a subgroup $H$, and $W_d(E)$ is computed by a recurrence like \eqref{eq:rec} on the coset space, in which words are extended on the left or on the right, respectively.
+All parts have the same size $|E|=N/|\Qq|$.
+For cosets $gH$ the reason is that $G$ permutes the parts transitively.
+For unions of equally many sets $\Pos_\sigma$ it is the equation $|\Pos_\sigma|=F$, and for the corner state together with the place of a wing or the colour at a centre place it follows from \cref{lem:allwc}.
+
+\subsection{Quotients of the corner states}
+The corner partition has \num{3674160} parts.
+For a formal proof this is inconveniently large, and it is much finer than necessary.
+The recurrence \eqref{eq:rec} uses only the multiplication by the elements $\gamma_a$ from the right, and so it can be carried out on every quotient of the set $C$ that is compatible with this multiplication.
+
+\begin{theorem}[\lean{sum_ball}]\label{thm:sumball}
+Let $\Xi$ be a finite set with permutations $\tau_a$ such that $\tau_a^4=1$, and let $f\colon C\to\Xi$ satisfy $f(\sigma\gamma_a)=\tau_a(f(\sigma))$ for all $\sigma$ and $a$.
+Let $W^\Xi_d\colon\Xi\to\Z$ be defined by the recurrence \eqref{eq:rec} on $\Xi$, with $\tau_a^{-q}$ in place of the multiplication by $\gamma_a^{-q}$ and with $[\xi=f(1)]$ in place of $[\sigma=1]$.
+Then for every $\xi\in\Xi$ and every set $J$ of corner states with $f(J)=\{\xi\}$
+\[
+\sum_{\sigma\in J}W_d(\sigma)\le W^\Xi_d(\xi).
+\]
+\end{theorem}
+\begin{proof}
+Sum the recurrence \eqref{eq:rec} over $J$ and use induction on the cost.
+Multiplication by $\gamma_a^{-q}$ maps $J$ bijectively to a set of corner states over $\tau_a^{-q}\xi$.
+\end{proof}
+
+If $J$ is the whole fibre over $\xi$, then equality holds.
+We shall apply the theorem to an explicit list $J$ of corner states.
+
+\begin{corollary}[\lean{few_words}, \lean{few_words_small}]\label{cor:few}
+If $24^6\cdot W^\Xi_d(\xi)<|J|\cdot(24!)^2$ in the situation of \cref{thm:sumball}, then $24^6\cdot W_d(\sigma)<(24!)^2$ for some $\sigma\in J$, and some position needs more than $d$ moves.
+\end{corollary}
+
+In Lean the corollary is proved for the two quotients that are used in the following theorem.
+
+\begin{theorem}[\lean{gods_number_btm_30_kernel}, \lean{gods_number_sstm_33}]\label{thm:3033}
+\[
+\DB\ge30\qquad\text{and}\qquad \DS\ge33 .
+\]
+\end{theorem}
+\begin{proof}
+In the solved cube every corner piece has exactly one sticker on the two faces orthogonal to the axis $0$; we call it the reference sticker of the piece, and its place the reference place of the corner.
+With respect to these places a corner state $\sigma$ is given by a list $(y_1,t_1),\dots,(y_7,t_7)$: it moves the reference sticker of the $i$th corner to the corner $y_i$ and twists it by $t_i\in\Z/3$ relative to the reference place there.
+Multiplication by $\gamma_a$ from the right permutes the seven entries of the list and adds constants to the~$t_i$.
+Therefore we get a quotient $\Xi$ as in \cref{thm:sumball} if we assign labels, which we also call colours, to the seven corners and replace each $y_i$ by its colour.
+If the colours occur $n_1,\dots,n_r$ times, then $\Xi$ has $3^6\cdot7!/(n_1!\cdots n_r!)$ elements, and each fibre has $n_1!\cdots n_r!$ elements.
+
+\BTM: We use two colours with multiplicities $5$ and $2$.
+Then $\Xi$ has \num{15309} elements, and the fibres have $240$ elements.
+For a certain class $\xi$, of which \cref{app:integers} gives an element, the recurrence gives
+\[
+W^\Xi_{29}(\xi)=\num{461030735735972222427378166911398018390542}<240\cdot F,
+\]
+and the ratio of the two sides is $0.9536$.
+
+\SSTM: We use three colours with multiplicities $4$, $1$ and $2$.
+Then $\Xi$ has \num{76545} elements, and the fibres have $48$ elements.
+For a certain class $\xi$, which is also given in \cref{app:integers}, the recurrence gives
+\[
+W^\Xi_{32}(\xi)=\num{95725437134367042807045990454724075192320}<48\cdot F,
+\]
+and the ratio is $0.9900$.
+
+In both cases all elements of the fibre ($240$ and $48$, respectively) are given explicitly, as products of $8$ to $11$ turns of outer layers, and we can apply \cref{cor:few}.
+\end{proof}
+
+The second quotient also proves $\DB\ge30$, with ratio $0.7606$ (\lean{gods_number_btm_30}).
+
+\subsection{How small can the quotient be?}\label{ssec:small}
+An equivalence relation on $C$ that is compatible with multiplication from the right is given by a subgroup, namely by $H=\{\sigma:\sigma\sim1\}$, and its classes are the cosets $H\sigma$.
+The quotient $H\backslash C$ proves $D_M>d$ if and only if the average of $W_d$ over some coset $H\sigma$ is less than $F$.
+So we want $H$ to be large, but some coset of $H$ must consist mainly of states that are hit rarely.
+For the colourings of the proof above, $H\cong\Sym(n_1)\times\dots\times\Sym(n_r)$ permutes the corners of each colour without twisting them.
+By \cref{prop:sym}, $H\backslash C$ and $C/H$ give the same bounds, so nothing is lost if one looks only at one side.
+
+\begin{computation}[floating point, relative error below $10^{-12}$]\label{comp:small}
+There are $877$ colourings of the seven corners up to renaming the colours.
+\Cref{tab:shapes} shows the smallest ratio for each type of colouring, with the reference places chosen as above.
+The smallest quotient of this kind that proves $\DB\ge30$ has \num{15309} classes, and the smallest one that proves $\DS\ge33$ has \num{76545} classes.
+The latter works for exactly one of the $105$ colourings of its type, and this is the one used in Lean.
+\end{computation}
+
+\begin{table}[ht]
+\centering
+\caption{Quotients that record the twist of every corner piece and the colour of its place.
+For each type of colouring we give the smallest ratio of words to positions over all classes and all colourings of the type, and the number of colourings for which the ratio is less than~$1$.}
+\label{tab:shapes}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{\BTM, $d=29$} & \multicolumn{2}{c}{\SSTM, $d=32$}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+multiplicities & classes & colourings & ratio & prove 30 & ratio & prove 33\\
+\midrule
+7 & \num{729} & 1 & 1.1413 & 0 & 1.3636 & 0\\
+6, 1 & \num{5103} & 7 & 1.0095 & 0 & 1.2412 & 0\\
+5, 2 & \num{15309} & 21 & 0.9536 & 5 & 1.1877 & 0\\
+4, 3 & \num{25515} & 35 & 0.8616 & 24 & 1.0962 & 0\\
+5, 1, 1 & \num{30618} & 21 & 0.9053 & 15 & 1.1402 & 0\\
+4, 2, 1 & \num{76545} & 105 & 0.7606 & 105 & 0.9900 & 1\\
+3, 3, 1 & \num{102060} & 70 & 0.7698 & 70 & 1.0007 & 0\\
+4, 1, 1, 1 & \num{153090} & 35 & 0.7390 & 35 & 0.9668 & 3\\
+3, 2, 2 & \num{153090} & 105 & 0.7212 & 105 & 0.9456 & 10\\
+3, 2, 1, 1 & \num{306180} & 210 & 0.6599 & 210 & 0.8811 & 138\\
+2, 2, 2, 1 & \num{459270} & 105 & 0.5402 & 105 & 0.7407 & 105\\
+3, 1, 1, 1, 1 & \num{612360} & 35 & 0.6547 & 35 & 0.8769 & 35\\
+2, 2, 1, 1, 1 & \num{918540} & 105 & 0.5191 & 105 & 0.7231 & 105\\
+2, 1, 1, 1, 1, 1 & \num{1837080} & 21 & 0.4976 & 21 & 0.6903 & 21\\
+1, 1, 1, 1, 1, 1, 1 & \num{3674160} & 1 & 0.4148 & 1 & 0.5979 & 1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first row of \cref{tab:shapes}, in which only the twists are recorded, is the example of Hoey that we quoted in the introduction; Hoey expected no help from it.
+In our metrics this expectation is confirmed: the $729$ classes give nothing beyond the plain count (ratios $1.14$ in \BTM{} and $1.36$ in \SSTM).
+In \BTM{} a colouring with five corners of one colour and two of another is enough to change this.
+
+We also searched two larger families.
+In the first one the reference place of each of the seven corners may be chosen freely.
+In the second one a class records $j$ of the corner pieces with place and twist and $k$ further pieces by their places only.
+
+\begin{computation}[floating point, relative error below $10^{-12}$]\label{comp:families}
+\textup{(a)} With free reference places some of the ratios are smaller, for example $0.9323$ instead of $0.9536$ for \num{15309} classes in \BTM.
+However, none of the \num{2430} quotients of this family with fewer than \num{15309} classes proves $\DB\ge30$, and none of the \num{17739} quotients with fewer than \num{76545} classes proves $\DS\ge33$.
+
+\textup{(b)} The smallest quotient of the second family that proves $\DB\ge30$ records $j=2$ and $k=3$ pieces.
+It has \num{22680} classes and ratio $0.9810$ (exact integers).
+No quotient of this family with at most \num{68040} classes proves $\DS\ge33$.
+\end{computation}
+
+Both searches were exhaustive.
+Exact counts for quotients with the reference places chosen as in \cref{thm:3033} and for quotients of the second family are listed in \cref{tab:intquot}.
+We do not know whether other subgroups $H\le C$ give smaller quotients.
+
+% =====================================================================================================
+\section{The limits of the method}\label{sec:limits}
+
+We now ask whether a better partition gives $\DB\ge31$, $\DS\ge34$ or $\DO\ge36$.
+By \cref{def:DQ} we have to look at the depths $30$, $33$ and $35$, where the average number $R_d$ of words per position is $59.26$, $47.03$ and $2.257$.
+For a partition $\Qq$ into parts of equal size we write
+\begin{equation}\label{eq:rho}
+\rho_d(\Qq)=\min_{E\in\Qq}\frac{W_d(E)}{T_d/|\Qq|},\qquad\text{so that}\qquad
+\min_{E\in\Qq}\frac{W_d(E)}{|E|}=R_d\,\rho_d(\Qq).
+\end{equation}
+Here $0\le\rho_d(\Qq)\le1$, and the value $1$ means that the words are distributed evenly.
+We call $\rho_d(\Qq)$ the \emph{evenness} of $\Qq$ and $-\ln\rho_d(\Qq)$ its \emph{unevenness}.
+Counting over the parts of $\Qq$ proves $D_M>d$ if and only if $R_d\,\rho_d(\Qq)<1$.
+The factor $R_d$ does not depend on $\Qq$, so a good partition is one with small $\rho_d(\Qq)$.
+At the depths $30$, $33$ and $35$ one needs
+\begin{equation}\label{eq:needed}
+-\ln\rho_{30}>4.08\ (\BTM),\qquad -\ln\rho_{33}>3.85\ (\SSTM),\qquad -\ln\rho_{35}>0.81\ (\OBTM).
+\end{equation}
+
+\subsection{Corner states}
+\begin{computation}[exact integers]\label{comp:next}
+For the partition by corner states, the minimum of $W_d(\sigma)/F$ over all $\sigma\in C$ is $17.844$ in \BTM{} at $d=30$, $17.912$ in \SSTM{} at $d=33$, and $2.248$ in \OBTM{} at $d=35$.
+\end{computation}
+
+Hence counting over corner states, and by \cref{prop:refine} over every coarser partition, proves nothing beyond \cref{thm:main}.
+This is not because the corner states are hit evenly.
+\Cref{tab:rho} shows that $\rho_d$ increases slowly with $d$; at $d=30$ the least-hit state still receives only $30$ per cent of the average.
+But $R_d$ grows by a factor of about $38$ with every move, and the inequality $R_d\,\rho_d<1$, which holds by a factor of $2.4$ at $d=29$, fails by a factor of $17.8$ at $d=30$.
+
+\begin{table}[ht]
+\centering
+\caption{The evenness $\rho_d$ of the corner partition in \BTM, see \eqref{eq:rho}, compared with the value $1/R_d$ below which it would have to lie (floating point, double precision).
+For $d\le30$ the values of $\rho_d$ agree with the exact integers in \cref{tab:intcorner}, and no bound depends on the other rows.
+The last column is the root mean square deviation of $W_d(\sigma)$ from its mean, divided by the mean.}
+\label{tab:rho}
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$d$ & $R_d$ & $1/R_d$ & $\rho_d$ & $\min_\sigma W_d(\sigma)/F$ & deviation\\
+\midrule
+28 & 0.0405 & 24.69 & 0.2352 & 0.0095 & 2.54\\
+29 & 1.549 & 0.6455 & 0.2678 & 0.4148 & 2.19\\
+30 & 59.26 & 0.01688 & 0.3011 & 17.84 & 1.89\\
+31 & \num{2267} & \num{4.41e-4} & 0.3350 & 759 & 1.64\\
+40 & \num{3.97e17} & \num{2.52e-18} & 0.6210 & \num{2.5e17} & 0.49\\
+60 & \num{1.79e49} & \num{5.60e-50} & 0.9311 & \num{1.7e49} & 0.044\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Quotient groups}
+One may ask for partitions of $\Pos$ that come from quotient groups of $G$.
+There are very few of them.
+
+\begin{proposition}\label{prop:normal}
+Let $\chi\colon G\to C\times\{\pm1\}$ map $g$ to its corner state and to its \emph{wing sign}, that is, the sign of its permutation of the wings.
+This homomorphism is surjective.
+Let $K$ be a normal subgroup of $G$ that contains $S=\Stab_G(s_0)$.
+Then either $K$ contains the kernel of $\chi$, so that $G/K$ is a quotient of $C\times\{\pm1\}$, or $K$ acts trivially on the wings and $|G/K|\ge24!$.
+\end{proposition}
+\begin{proof}
+Let $\Alt_{\mathrm z}$ and $\Alt_{\mathrm w}$ be the two alternating groups of degree $24$ in \cref{lem:alt}; they are normal in $G$.
+The group $S$ contains the 3-cycles of centre places on the same face, so $K\cap\Alt_{\mathrm z}\ne1$ and hence $\Alt_{\mathrm z}\le K$, because $\Alt_{\mathrm z}$ is simple.
+
+If $\Alt_{\mathrm w}\le K$, then $K$ contains $\Alt_{\mathrm w}\times\Alt_{\mathrm z}$.
+This is the kernel of $\chi$, because the sign of the permutation of the centres is the sign of the permutation of the corner pieces.
+
+Otherwise $K\cap\Alt_{\mathrm w}=1$, because $\Alt_{\mathrm w}$ is simple.
+Two normal subgroups with trivial intersection commute elementwise, and the identity is the only permutation of the wings that commutes with all even ones.
+So $K$ acts trivially on the wings, and the action of $G$ on the wings factors through $G/K$.
+Its image contains $\Alt_{\mathrm w}$ and the odd permutation given by $r_{0,1}$.
+Hence it is the full symmetric group, and $|G/K|\ge24!$.
+
+Finally, $\chi$ is surjective, because $C=\pi(G)$ and $\chi(r_{0,1})=(1,-1)$.
+\end{proof}
+
+The condition $S\le K$ is needed for the cosets of $K$ to define a partition of $\Pos$.
+Therefore the finest partition by a quotient group with fewer than $24!\approx6.2\cdot10^{23}$ elements is the one by corner state and wing sign, which has $2\,|C|=\num{7348320}$ parts.
+The next quotient group records the places of all wings and has $24!$ elements.
+So every other table of moderate size has to come from coset spaces that are not groups.
+
+\subsection{The sign of the wing permutation}\label{ssec:parity}
+At first sight the wing sign looks promising.
+As we have seen, $15$ of the $63$ non-trivial elements of $V_a$ fix all corners.
+They are \emph{invisible} for the corner partition: they add to the cost of a word but do not change its class.
+Eight of them are odd on the wings and become visible when the wing sign is recorded (\cref{tab:fixing}).
+Nevertheless nothing is gained.
+Hoey already noted that this does not help, because ``the numbers get very close very quick''~\cite{Hoey82}; here we prove it for our metrics.
+
+\begin{table}[ht]
+\centering
+\caption{The $15$ syllables $(v(1),v(2),0)$ that fix all corners, with their cost in \BTM, the sign of the permutation of the wings and the numbers of wings and centres that are moved.}
+\label{tab:fixing}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$(v(1),v(2))$ & number & cost & wing sign & wings moved & centres moved\\
+\midrule
+$(1,0),(3,0),(0,1),(0,3)$ & 4 & 1 & $-$ & 4 & 8\\
+$(2,0),(0,2)$ & 2 & 1 & $+$ & 4 & 8\\
+$(1,1),(2,2),(3,3)$ & 3 & 1 & $+$ & 8 & 16\\
+$(1,2),(2,1),(2,3),(3,2)$ & 4 & 2 & $-$ & 8 & 16\\
+$(1,3),(3,1)$ & 2 & 2 & $+$ & 8 & 16\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For $\sigma\in C$ let $W_d(\sigma,\pm)$ be the number of words in $B_d$ with corner state $\sigma$ and wing sign $\pm1$.
+The corresponding parts of $\Pos$ have size $F/2$.
+Let
+\[
+b_{q,c}=\sum_{\substack{v(3)=q\\\ell(v)=c}}(-1)^{v(1)+v(2)},\qquad
+\beta(x)=\sum_{c=1}^3\sum_{q\in\Z/4}|b_{q,c}|\,x^c,\qquad
+\sum_{d\ge0}Y_dx^d=\frac1{1-x}\Bigl(1+\frac{3\beta(x)}{1-2\beta(x)}\Bigr).
+\]
+
+\begin{proposition}\label{prop:parity}
+$W_d(\sigma,\pm)=\frac12\bigl(W_d(\sigma)\pm X_d(\sigma)\bigr)$, where $X_d$ satisfies the recurrence \eqref{eq:rec} with $b_{q,c}$ in place of $A_{q,c}$, and $|X_d(\sigma)|\le Y_d$ for all $\sigma\in C$.
+\end{proposition}
+\begin{proof}
+By \cref{tab:cycles} the wing sign of $v\in V_a$ is $(-1)^{v(1)+v(2)}$.
+Hence $X_d(\sigma)=W_d(\sigma,+)-W_d(\sigma,-)$ is the number of words with corner state $\sigma$, counted with their signs, and it satisfies the recurrence with the signed coefficients.
+Now group the words according to the axes $a_i$, the numbers $q_i=v_i(3)$ and the costs $c_i$ of their syllables.
+All words of a group have the same corner state, and the sum of their signs is $\prod_ib_{q_i,c_i}$.
+Hence $|X_d(\sigma)|$ is at most the sum of $\prod_i|b_{q_i,c_i}|$ over all groups of cost at most $d$, which is $Y_d$.
+\end{proof}
+
+The polynomials are $\beta(x)=6x+5x^2+2x^3$ in \BTM, $8x+5x^2+6x^3$ in \SSTM{} and $5x+7x^2+9x^3$ in \OBTM.
+Their growth rates are $12.8$, $16.6$ and $11.4$ (computed), compared with $38.3$, $27.3$ and $20.7$ for the unsigned count.
+So the signed count grows much more slowly than the unsigned one.
+Relative to $\min_\sigma W_d(\sigma)$, the number $Y_d$ is $7.1\cdot10^{-8}$ for \BTM{} at $d=30$, $0.851$ for \SSTM{} at $d=33$, and $2.9\cdot10^{-3}$ for \OBTM{} at $d=35$ (computed from the exact integers in \cref{tab:intcorner}).
+The second value is not small, but it is below $1-F/\min_\sigma W_{33}(\sigma)=0.944$, and this is enough:
+
+\begin{proposition}\label{prop:nogroup}
+Let $\Qq$ be the partition of $\Pos$ given by a quotient group of $G$ with fewer than $24!$ elements.
+Then $\DB(\Qq)\le30$, $\DS(\Qq)\le33$ and $\DO(\Qq)\le35$.
+\end{proposition}
+\begin{proof}
+By \cref{prop:normal,prop:refine} we may assume that $\Qq$ is the partition by corner state and wing sign.
+By \cref{prop:parity} and \cref{comp:next},
+\[
+\frac{W_d(\sigma,\pm)}{F/2}\ge\frac{\min_\sigma W_d(\sigma)-Y_d}{F}.
+\]
+The right-hand side is $17.84$ for \BTM{} at $d=30$, $2.67$ for \SSTM{} at $d=33$ and $2.24$ for \OBTM{} at $d=35$.
+All three values are greater than $1$.
+\end{proof}
+
+The proof uses the exact values of $Y_d$ and $\min_\sigma W_d(\sigma)$ in \cref{tab:intcorner}, but no floating-point result.
+
+\begin{computation}[exact integers]\label{comp:parity}
+We also evaluated the signed recurrence itself.
+When the wing sign is recorded, the smallest ratio of words to positions decreases by the relative amount $2.7\cdot10^{-16}$ for \BTM{} at $d=30$, $2.3\cdot10^{-15}$ for \SSTM{} at $d=33$, and $4.0\cdot10^{-11}$ for \OBTM{} at $d=35$.
+At $d=29$ in \BTM{} it decreases by $1.0\cdot10^{-15}$.
+\end{computation}
+
+Thus the wing sign makes eight syllables visible, and yet in \BTM{} it is distributed evenly over every corner state, with a relative deviation of less than $2\cdot10^{-15}$ at $d=29$ and $d=30$.
+Visibility is not what matters.
+What matters is how slowly the additional information becomes evenly distributed.
+
+\subsection{One further piece}\label{ssec:joint}
+By \cref{prop:nogroup} we have to turn to coset spaces that are not groups.
+The most natural candidates record the corner state and in addition something about the wings or the centres.
+For a wing $i$ and a wing place $j$ let $W_d(\sigma;i\to j)$ be the number of words in $B_d$ with corner state $\sigma$ whose position has the wing $i$ at the place $j$.
+For a centre place $j$ and a colour $k$ let $W_d(\sigma;j\leftarrow k)$ be the number of words in $B_d$ with corner state $\sigma$ whose position has the colour $k$ at $j$.
+The corresponding sets of positions have $F/24$ and $F/6$ elements.
+
+\begin{computation}[floating point, relative error below $2\cdot10^{-4}$]\label{comp:joint}
+The minima of $W_d(\sigma;i\to j)/(F/24)$ and $W_d(\sigma;j\leftarrow k)/(F/6)$ over all corner states, wings, places and colours are given in \cref{tab:joint}.
+\end{computation}
+
+\begin{table}[ht]
+\centering
+\caption{Counting over the corner state and one further piece: the smallest ratio of words to positions.}
+\label{tab:joint}
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{\BTM} & \multicolumn{2}{c}{\SSTM} & \multicolumn{2}{c}{\OBTM}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+a class records & classes & $d=29$ & $d=30$ & $d=32$ & $d=33$ & $d=34$ & $d=35$\\
+\midrule
+corner state & \num{3674160} & 0.4148 & 17.84 & 0.5979 & 17.91 & 0.1083 & 2.248\\
+\quad and colour at one centre place & \num{22044960} & 0.4148 & 17.84 & 0.5979 & 17.91 & 0.1083 & 2.248\\
+\quad and place of one wing & \num{88179840} & 0.3887 & 16.85 & 0.5662 & 17.06 & 0.1013 & 2.118\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All sums in this computation have non-negative terms, so rounding errors are not amplified, and the values at $d=30$, $33$ and $35$ are certainly greater than $1$.
+Recording the colour at one centre place changes the computed minima only by a relative amount of at most $2\cdot10^{-4}$, which is not visible in the table.
+It makes no difference which wing or which colour is chosen.
+Indeed, for $\kappa\in O$ the bijection $\omega\mapsto((\omega^{-1})^\kappa)^{-1}$ of $B_d$ (see \cref{prop:sym}) transforms the table for the wing $i$ into the table for the wing $\kappa(i)$, up to a permutation of the entries, and similarly for the colours.
+As a check we computed the minima for all $24$ wings and all six colours, and they agree.
+
+Recording the place of one wing makes all $15$ corner-fixing syllables visible, since each of them moves some wings.
+Still it lowers the smallest ratio only by five to six per cent, whereas a factor of $17.8$ would be needed in \BTM.
+
+\subsection{Other partitions}\label{ssec:other}
+\begin{computation}[floating point, relative error below $2\cdot10^{-4}$]\label{comp:quotients}
+\Cref{tab:quotients} lists the partitions that we tabulated, with their evenness and unevenness in \BTM, their unevenness in \OBTM, and the smallest ratio of words to positions at $d=30$ in \BTM, $d=33$ in \SSTM{} and $d=35$ in \OBTM.
+All these ratios exceed $1$ by at least $76$ per cent, so rounding errors cannot change the conclusion.
+\end{computation}
+
+\begin{table}[ht]
+\centering
+\caption{Partitions of the set of positions.
+A ratio of words to positions below $1$ would prove $\DB\ge31$, $\DS\ge34$ or $\DO\ge36$, respectively.
+If several choices of the pieces were tried, the values for the smallest ratio are shown, for each metric separately.}
+\label{tab:quotients}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{\BTM} & \SSTM & \multicolumn{2}{c}{\OBTM}\\
+ & & \multicolumn{3}{c}{$d=30$} & $d=33$ & \multicolumn{2}{c}{$d=35$}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-6}\cmidrule(l){7-8}
+a class records & classes & $\rho_{30}$ & $-\ln\rho_{30}$ & ratio & ratio & $-\ln\rho_{35}$ & ratio\\
+\midrule
+\multicolumn{8}{@{}l}{\emph{wings and centres}}\\
+places of one centre colour & \num{10626} & 0.980 & 0.020 & 58.06 & 46.37 & 0.069 & 2.107\\
+places of two opposite centre colours, together & \num{735471} & 0.864 & 0.146 & 51.19 & 42.08 & 0.158 & 1.927\\
+place of 1 wing & \num{24} & 0.950 & 0.052 & 56.26 & 45.41 & 0.056 & 2.134\\
+places of 2 wings & \num{552} & 0.901 & 0.105 & 53.36 & 43.14 & 0.105 & 2.033\\
+places of 3 wings & \num{12144} & 0.862 & 0.149 & 51.07 & 41.43 & 0.143 & 1.956\\
+places of 4 wings & \num{255024} & 0.830 & 0.186 & 49.21 & 39.96 & 0.170 & 1.904\\
+places of 5 wings & \num{5100480} & 0.800 & 0.223 & 47.42 & 38.66 & 0.191 & 1.865\\
+places of 8 wings on parallel edges, together & \num{735471} & 0.811 & 0.209 & 48.08 & 40.50 & 0.144 & 1.954\\
+places of 2 wings and of one centre colour & \num{5865552} & 0.875 & 0.133 & 51.86 & 42.16 & 0.225 & 1.803\\
+place of 1 wing and places of two opposite\\
+\quad centre colours, together & \num{17651304} & 0.815 & 0.205 & 48.29 & 40.38 & 0.247 & 1.764\\[3pt]
+\multicolumn{8}{@{}l}{\emph{part of the corner information, with or without other pieces}}\\
+places of all corners, no twist & \num{5040} & 0.777 & 0.252 & 46.06 & 38.83 & 0.000 & 2.256\\
+\quad and places of 2 wings & \num{2782080} & 0.708 & 0.346 & 41.92 & 35.84 & 0.107 & 2.028\\
+\quad and places of one centre colour & \num{53555040} & 0.762 & 0.272 & 45.14 & 38.25 & 0.069 & 2.106\\
+3 corners with twist & \num{5670} & 0.734 & 0.309 & 43.52 & 36.94 & 0.001 & 2.256\\
+\quad and places of 2 wings & \num{3129840} & 0.631 & 0.460 & 37.39 & 32.21 & 0.135 & 1.971\\
+4 corners with twist & \num{68040} & 0.651 & 0.430 & 38.56 & 33.81 & 0.001 & 2.255\\
+\quad and place of 1 wing & \num{1632960} & 0.607 & 0.500 & 35.94 & 31.87 & 0.061 & 2.124\\
+5 corners with twist & \num{612360} & 0.482 & 0.731 & 28.53 & 26.54 & 0.001 & 2.254\\[3pt]
+\multicolumn{8}{@{}l}{\emph{the corner state, with or without other information}}\\
+corner state & \num{3674160} & 0.301 & 1.200 & 17.84 & 17.91 & 0.004 & 2.248\\
+\quad and wing sign & \num{7348320} & 0.301 & 1.200 & 17.84 & 17.91 & 0.004 & 2.248\\
+\quad and colour at one centre place & \num{22044960} & 0.301 & 1.200 & 17.84 & 17.91 & 0.004 & 2.248\\
+\quad and place of 1 wing & \num{88179840} & 0.284 & 1.257 & 16.85 & 17.06 & 0.063 & 2.118\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without the corner state it matters which pieces are chosen, because the pieces close to the fixed corner are moved less often.
+For a single wing the ratio in \BTM{} lies between $56.26$ and $58.45$ (floating point), and the smallest value belongs to the wings next to the fixed corner.
+\Cref{app:checks} says for each row which choices were tried.
+
+\Cref{fig:scatter} shows the \BTM{} values of the table.
+Among the partitions with a few million classes the corner state is by far the best one in \BTM{} and \SSTM, but even its value of $1.200$ for $-\ln\rho_{30}$ is far from the $4.08$ that is needed.
+In \OBTM, where the corner states are hit almost evenly, the wings and centres do better than the corners.
+There the needed value is only $0.81$, but the best value that we found is $0.25$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[
+  width=0.86\textwidth,height=6.4cm,
+  xmin=10,xmax=6e8,ymin=0,ymax=4.6,
+  xtick={1e1,1e2,1e3,1e4,1e5,1e6,1e7,1e8},
+  ytick={0,1,2,3,4},
+  minor tick style={draw=none},major tick style={draw=none},
+  ymajorgrids,major grid style={hair,line width=0.4pt},
+  axis line style={muted,line width=0.4pt},axis x line*=bottom,axis y line*=left,
+  tick label style={font=\footnotesize,text=ink},label style={font=\footnotesize,text=ink},
+  xlabel={number of classes},ylabel={$-\ln\rho_{30}$},
+  legend style={at={(0.02,0.80)},anchor=north west,draw=none,fill=none,font=\footnotesize,text=ink,row sep=1pt},legend cell align=left]
+\addplot[only marks,mark=*,mark size=2.2pt,sblue] coordinates {(5040,0.252) (5670,0.309) (68040,0.430) (612360,0.731) (3674160,1.200)};
+\addlegendentry{corners only}
+\addplot[only marks,mark=square*,mark size=2.1pt,sorange] coordinates {(10626,0.020) (735471,0.146) (24,0.052) (552,0.105) (12144,0.149) (255024,0.186) (5100480,0.223) (735471,0.209) (5865552,0.133) (17651304,0.205)};
+\addlegendentry{wings or centres only}
+\addplot[only marks,mark=triangle*,mark size=2.8pt,saqua] coordinates {(2782080,0.346) (53555040,0.272) (3129840,0.460) (1632960,0.500) (7348320,1.200) (22044960,1.200) (88179840,1.257)};
+\addlegendentry{corners and other pieces}
+\addplot[muted,dashed,line width=0.7pt,forget plot] coordinates {(10,4.08) (6e8,4.08)};
+\node[font=\footnotesize,anchor=south west,text=ink] at (axis cs:14,4.08) {needed for $\DB\ge31$: $4.08$};
+\node[font=\footnotesize,anchor=south east,text=ink] at (axis cs:4.2e6,1.25) {corner state};
+\node[font=\footnotesize,anchor=south,text=ink] at (axis cs:8.8e7,1.32) {and one wing};
+\node[font=\footnotesize,anchor=south,text=ink] at (axis cs:4e5,0.77) {5 corners};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{The partitions of \cref{tab:quotients} in \BTM{} at $d=30$: number of classes and unevenness $-\ln\rho_{30}$, see \eqref{eq:rho}.
+The dashed line is the value that is needed by \eqref{eq:needed}.
+Higher points are better.}
+\label{fig:scatter}
+\end{figure}
+
+\subsubsection*{Why the corners are the best pieces to record in \BTM{} and \SSTM}
+By \cref{prop:series}, the numbers $W_d(E)$ for a coset space are governed by the values of $x$ for which $\sum_a\mathcal{V}_a(x)^{-1}-2$ is singular in the corresponding permutation representation.
+The constant functions give the growth rate $\lambda$.
+The next growth rate shows how fast the differences between the classes die out: the closer it is to $\lambda$, the more slowly the recorded pieces \emph{mix}, that is, become evenly distributed.
+
+The growth rate $\lambda$ and the next growth rates are as follows (floating point):
+\[
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{next growth rate if a class records}\\
+\cmidrule(l){3-5}
+metric & $\lambda$ & corner piece with twist & place of one wing & colour at one centre place\\
+\midrule
+\BTM & 38.25 & 34.37 & 33.13 & 28.07\\
+\SSTM & 27.31 & 24.58 & 23.85 & 16.24\\
+\OBTM & 20.73 & 15.68 & 18.23 & 15.95\\
+\bottomrule
+\end{tabular}
+\]
+For the places of all corners the value in \BTM{} is $34.5$.
+So in \BTM{} and \SSTM{} the corners mix most slowly, then the wings, and then the centres.
+In \OBTM{} the wings mix most slowly, and the corners mix fastest.
+
+\subsubsection*{The centres}
+All $15$ corner-fixing syllables move centres (\cref{tab:fixing}), so the centres look like another promising source of visibility.
+But in \BTM{} and \SSTM{} they mix fastest.
+In \BTM, at a single centre place the least frequent colour falls short of the average by at most the relative amount $2.3\cdot10^{-4}$ at $d=20$ and $9.1\cdot10^{-6}$ at $d=30$ (floating point).
+Moreover, the four centres of the same colour cannot be distinguished, so the centres carry less information than their number suggests: a position determines only the four places of each colour, and not the place of each centre.
+
+\subsection{Extrapolation}
+\begin{estimate}\label{est:wings}
+In the combinations that we computed in \BTM, $-\ln\rho_{30}$ is additive up to about $15$ per cent when the information of several pieces is combined, and each further wing contributed between $0.04$ and $0.08$, with a tendency to decrease.
+After the corner state and one wing, the shortfall in \BTM{} is $4.08-1.26=2.82$.
+On this scale all $24$ wings together would contribute between $1$ and $2$, which is not enough.
+\end{estimate}
+
+The rule was observed in \BTM, and it does not hold in \OBTM.
+There $-\ln\rho_{35}$ is $0.105$ for two wings and $0.069$ for one centre colour, but $0.225$ for both together, which is $29$ per cent more than the sum.
+
+This extrapolation cannot hold all the way to the finest partition.
+By \cref{prop:refine} the partition into single positions decides the question whether $\DB\ge31$, and we expect that the answer is yes (\cref{sec:disc}).
+The estimate only suggests that a partition that proves it has to be so fine that a table of its classes is out of reach.
+
+% =====================================================================================================
+\section{Weights}\label{sec:weights}
+
+\subsection{The general form of the argument}
+Instead of the indicator function of a set $E$ of positions one can use a function $f\colon\Pos\to\R_{\ge0}$ that is not identically zero.
+We define
+\[
+\ratio_d(f)=\frac{\sum_{\omega\in B_d}f(\varphi(\omega)s_0)}{\sum_{p\in\Pos}f(p)}=\frac{\sum_{p\in\Pos}W_d(p)f(p)}{\sum_{p\in\Pos}f(p)} .
+\]
+If every position can be solved in at most $d$ moves, then $W_d(p)\ge1$ for all $p$, and $\ratio_d(f)\ge1$.
+Hence a function $f$ with $\ratio_d(f)<1$ proves $D_M>d$.
+
+\begin{proposition}\label{prop:weights}
+\textup{(a)} $D_M>d$ if and only if there is an $f\ge0$, not identically zero, with $\ratio_d(f)<1$.
+
+\textup{(b)} If $f\ge0$ is constant on the parts of a partition $\Qq$ and not identically zero, then $\ratio_d(f)\ge\min_{E\in\Qq}W_d(E)/|E|$.
+
+\textup{(c)} Let $f=\sum_ic_i1_{E_i}$ with non-empty sets $E_i\subseteq\Pos$ and numbers $c_i\ge0$ that are not all zero.
+Then $\ratio_d(f)\ge\min_iW_d(E_i)/|E_i|$.
+\end{proposition}
+\begin{proof}
+(a) If some position $p$ needs more than $d$ moves, then $W_d(p)=0$, as shown in the proof of \cref{prop:refine}, and $\ratio_d(1_{\{p\}})=0$.
+The converse was shown before the proposition.
+
+(c) With $\theta=\min_iW_d(E_i)/|E_i|$ we have $\sum_pW_d(p)f(p)=\sum_ic_iW_d(E_i)\ge\theta\sum_ic_i|E_i|=\theta\sum_pf(p)$.
+
+(b) is a special case of (c), since $f$ is a non-negative combination of the indicator functions of the parts.
+\end{proof}
+
+Part (a) shows that there is no obstruction to the method in principle: a function that proves $\DB\ge31$ exists if and only if the bound is true.
+Part (b) shows that weights are of no use for a single partition.
+Their only possible advantage is that one can combine information from several partitions whose common refinement is too large to be tabulated.
+Part (c) says that negative coefficients are necessary for this.
+For the partitions in \cref{tab:quotients}, all classes receive at least $16.8$ words for each of their positions in \BTM{} at $d=30$, so every non-negative combination of indicator functions of classes of all these partitions has a ratio of at least $16.8$.
+For \SSTM{} at $d=33$ and \OBTM{} at $d=35$ the numbers are $17.0$ and $1.7$.
+
+\subsection{Sums of functions of the corner state and one further piece}
+Now we allow negative coefficients.
+Sums of functions each of which involves only one piece besides the corners can be excluded completely.
+We use the notation of \cref{ssec:joint}.
+For a position $p$ let $\sigma(p)$ be its corner state, $j_i(p)$ the place of the wing $i$ and $k_j(p)$ the colour at the centre place $j$.
+
+\begin{proposition}\label{prop:birkhoff}
+Let $\theta\ge0$ be such that $W_d(\sigma;i\to j)\ge\theta F/24$ and $W_d(\sigma;j\leftarrow k)\ge\theta F/6$ for all corner states $\sigma$, all wings $i$ and their places $j$, and all centre places $j$ and colours $k$.
+Let $f\ge0$ be a function on $\Pos$ of the form
+\begin{equation}\label{eq:sumform}
+f(p)=\sum_if_i\bigl(\sigma(p),j_i(p)\bigr)+\sum_jh_j\bigl(\sigma(p),k_j(p)\bigr)
+\end{equation}
+with arbitrary real-valued functions $f_i$ and $h_j$.
+Then $\ratio_d(f)\ge\theta$ if $f$ is not identically zero.
+\end{proposition}
+\begin{proof}
+We fix $\sigma$ and show that
+\begin{equation}\label{eq:perstate}
+\sum_{p\in\Pos_\sigma}W_d(p)f(p)\ge\theta\sum_{p\in\Pos_\sigma}f(p).
+\end{equation}
+By \cref{thm:sharp} and the paragraph after it, $\Pos_\sigma$ can be identified with the set of all pairs of an arrangement of the $24$ wings on their $24$ places and a colouring of the $24$ centre places in which each colour occurs four times.
+Let
+\[
+m=W_d(\sigma)-\theta F,\qquad
+v_{ij}=W_d(\sigma;i\to j)-\theta F/24,\qquad
+u_{jk}=W_d(\sigma;j\leftarrow k)-\theta F/6 .
+\]
+All these numbers are non-negative, and
+\[
+\sum_jv_{ij}=\sum_iv_{ij}=m,\qquad \sum_ku_{jk}=m,\qquad \sum_ju_{jk}=4m .
+\]
+If $m=0$, then all $v_{ij}$ and $u_{jk}$ vanish.
+Let $m>0$.
+The matrix $(v_{ij}/m)$ is doubly stochastic, so by the theorem of Birkhoff and von Neumann it is a convex combination of permutation matrices (for this theorem and for the polytope that is used below see for example R.~A.~Brualdi, \emph{Combinatorial Matrix Classes}, Cambridge University Press, 2006, Chapters~8 and~9).
+In other words, there is a probability measure on the arrangements of the wings for which the wing $i$ is at the place $j$ with probability $v_{ij}/m$.
+The matrix $(u_{jk}/m)$ lies in the transportation polytope with row sums $1$ and column sums $4$.
+The vertices of this polytope are integral, that is, they are colourings in which each colour occurs four times.
+Hence there is a probability measure on these colourings for which the place $j$ has the colour $k$ with probability $u_{jk}/m$.
+Let $\mu$ be $m$ times the product of the two measures, a non-negative measure on $\Pos_\sigma$.
+Each wing is at each place in $F/24$ positions of $\Pos_\sigma$, and each centre place has each colour in $F/6$ of them.
+Therefore, by \eqref{eq:sumform},
+\[
+\sum_{p\in\Pos_\sigma}\bigl(W_d(p)-\theta\bigr)f(p)=\sum_{i,j}f_i(\sigma,j)\,v_{ij}+\sum_{j,k}h_j(\sigma,k)\,u_{jk}=\sum_{p\in\Pos_\sigma}\mu(p)f(p)\ge0 .
+\]
+This also holds for $m=0$ with $\mu=0$, and it proves \eqref{eq:perstate}.
+Now take the sum over all $\sigma$.
+\end{proof}
+
+\begin{proposition}\label{prop:noweight}
+No function $f\ge0$ of the form \eqref{eq:sumform} proves $\DB\ge31$, $\DS\ge34$ or $\DO\ge36$.
+\end{proposition}
+\begin{proof}
+By \cref{comp:joint} the hypothesis of \cref{prop:birkhoff} holds with $\theta=16.8$ for \BTM{} at $d=30$, with $\theta=17.0$ for \SSTM{} at $d=33$ and with $\theta=2.1$ for \OBTM{} at $d=35$.
+Hence $\ratio_d(f)>1$ in all three cases if $f$ is not identically zero.
+\end{proof}
+
+This proposition rests on \cref{comp:joint}, which is a floating-point computation; the minima there exceed $1$ by so much that rounding errors do not matter.
+Since $f_i$ and $h_j$ may depend on the full corner state in an arbitrary way, the proposition covers all non-negative functions of the corner state and all non-negative functions that are linear combinations of the indicator functions of the events ``corner state $\sigma$ and wing $i$ at place $j$'' and ``corner state $\sigma$ and colour $k$ at place $j$''.
+
+\begin{remark*}
+The measure $\mu$ in the proof of \cref{prop:birkhoff} is a dual certificate in the sense of linear programming.
+Let $U$ be a linear space of functions on $\Pos$.
+By the lemma of Farkas (see for example A.~Schrijver, \emph{Theory of Linear and Integer Programming}, Wiley, 1986, Section~7.3), the inequality $\sum_pW_d(p)f(p)\ge\theta\sum_pf(p)$ holds for all non-negative $f\in U$ if and only if there is a measure $\mu\ge0$ on $\Pos$ with $\sum_p\mu(p)f(p)=\sum_p(W_d(p)-\theta)f(p)$ for all $f\in U$.
+\end{remark*}
+
+\subsection{Squares}
+A function that involves many pieces at once and is easy to evaluate is $f=g^2$, where $g$ is a linear combination of indicator functions of events that involve a single piece.
+Then $\ratio_d(g^2)$ is a quotient of two quadratic forms in the coefficients of $g$, whose matrices can be computed from the counts for pairs of pieces, and its minimum is the smallest eigenvalue of a generalised eigenvalue problem.
+
+\begin{computation}[floating point, double precision]\label{comp:squares}
+Let $g$ run through the space of dimension $779$ that is spanned by the constants and the indicator functions of the events ``corner piece $i$ is at place $j$ with twist $t$'', ``wing $i$ is at place $j$'' and ``the centre place $j$ has the colour $k$''.
+In \BTM{} the minimum of $\ratio_d(g^2)$ is $1.312$ for $d=29$ and $51.1$ for $d=30$.
+With the corners alone it is $1.337$ and $51.9$, with the wings alone $1.426$ and $55.1$, and with the centres alone $1.494$ and $57.4$.
+We give no error bound, because all these values exceed $1$ by more than $30$ per cent and no other statement of this paper depends on them.
+\end{computation}
+
+These squares are much weaker than the count over the corner state; they do not even prove $\DB\ge30$.
+
+\subsection{What remains}
+That counting fails for each of several partitions says nothing about their common refinement, as the following toy example shows.
+Let the positions be divided by two bits into four sets of equal size, and suppose that the sets $00$ and $11$ receive all words, in equal numbers, and the sets $01$ and $10$ none.
+Then each of the two bits is distributed evenly, but the function $1_{01}+1_{10}$ has ratio~$0$.
+
+By \cref{prop:noweight} a weight function that improves the bounds is not of the form \eqref{eq:sumform}; it must depend jointly on at least two pieces besides the corners.
+The proof breaks down at this point, because the theorem of Birkhoff and von Neumann has no analogue for pairs: a non-negative array indexed by pairs of wings and pairs of places can have the right marginal sums without coming from a measure on the arrangements.
+We do not know whether there is a weight of this kind that proves $\DB\ge31$ and can be evaluated.
+
+% =====================================================================================================
+\section{The formal proof}\label{sec:lean}
+
+\subsection{What is proved}
+The formal statements of the main theorems mention neither the group $G$ nor words nor corner states.
+In plain language, \lean{gods_number_btm_30_kernel} says the following.
+\begin{quote}
+There is a colouring $s$ that arises from $s_0$ by finitely many layer turns, such that every finite list of moves that turns $s$ into a solved colouring has at least $30$ entries.
+\end{quote}
+Here a move is a quadruple of an axis, two layers $i\le j$ and a number of quarter turns, and a colouring is solved if any two places on the same face have the same colour.
+The statements for the other metrics differ only in the condition on $i$ and $j$.
+
+In the formalisation a place is a pair of a class (corner, $\ww$, $\ww'$, centre) and a number below $24$, and its layers, its face and its image under $o_a$ are read from tables.
+The theorems \lean{cell_inj}, \lean{cell_shell}, \lean{rot_spec}, \lean{lay_spec} and \lean{face_spec} state that these tables describe the model of \cref{sec:cube}: the $96$ pairs correspond to different elements of $X$, and the tables agree with the formulas for the rotations, the layers and the faces.
+A reader who wants to be sure that the theorems say what they should say has to read these statements and about twenty short definitions.
+
+\subsection{Axioms}
+Lean reports for every theorem the axioms on which it depends; see \cref{tab:axioms}.
+The three axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} are the standard ones and are used throughout Mathlib.
+
+\begin{table}[ht]
+\centering
+\caption{The lower bounds in Lean and the axioms on which they depend.}
+\label{tab:axioms}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+bound & theorem & classes & axioms\\
+\midrule
+$\DB\ge29$ & \lean{gods_number_btm} & 1 & standard\\
+$\DS\ge32$ & \lean{gods_number_sstm} & 1 & standard\\
+$\DO\ge35$ & \lean{gods_number_obtm} & 1 & standard\\
+$\DB\ge30$ & \lean{gods_number_btm_30_kernel} & \num{15309} & standard\\
+$\DB\ge30$ & \lean{gods_number_btm_30} & \num{76545} & standard and one for the compiler\\
+$\DS\ge33$ & \lean{gods_number_sstm_33} & \num{76545} & standard and one for the compiler\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two ways in which a finite computation can enter a Lean proof matter here.
+With \lean{decide +kernel} the kernel, which checks every proof, evaluates a decidable statement itself.
+Then nothing has to be trusted apart from the kernel, including its arithmetic for large numbers.
+With \lean{native_decide} the decision procedure is compiled and run, and the result is accepted by means of an additional axiom.
+In the version used here (Lean~4.37.1) every use of \lean{native_decide} adds an axiom of its own, which states the result of that computation; in older versions there was a common axiom \lean{Lean.ofReduceBool}.
+For $\DS\ge33$ this axiom is needed only for the inequality $W^\Xi_{32}(\xi)<48\cdot F$ of \cref{thm:3033}.
+All other steps, including the finite checks of the cube model and of the $48$ explicit words, are verified by the kernel.
+
+\subsection{Structure}
+The development consists of $11$ files with about \num{2900} lines.
+They are:
+\begin{itemize}
+\item \texttt{Data}, \texttt{Model}: tables and words, which were generated by a program and are not trusted; the cube, its moves, and the geometric checks.
+\item \texttt{Upper}: \cref{lem:normal} and the count of words by cost. Instead of the free product, Lean uses an inductive predicate for the elements $\varphi(\omega)$ with the cost and the last axis of $\omega$ as parameters, and it proves upper bounds for the size of sets that contain them.
+\item \texttt{Lower}: \cref{lem:alt,lem:corner,thm:positions}.
+\item \texttt{Main}: \cref{lem:home}, \cref{thm:plain} and \cref{cor:plain}.
+\item \texttt{Corner}, \texttt{CornerCount}, \texttt{PerCorner}, \texttt{PerCornerCover}: \cref{lem:cornerlayer,lem:ball,lem:allwc,thm:sharp,thm:corner,thm:sumball}, the quotient with \num{76545} classes, and the bounds $30$ and $33$.
+\texttt{CornerCount} contains codes for the corner states, the tables of the turns and the recurrence on arrays, which is evaluated by compiled code.
+\Cref{cor:few} is \lean{few_words} in \texttt{PerCornerCover} for this quotient.
+\item \texttt{KernelCover}: the quotient with \num{15309} classes, \cref{cor:few} for it (\lean{few_words_small}), its evaluation in the kernel, and the bound $30$.
+\item \texttt{Checks}: the theorems that are cited in \cref{tab:plain,tab:Aqc}.
+\end{itemize}
+
+\subsection{Evaluating the recurrence in the kernel}\label{ssec:packed}
+For the plain count the kernel only has to evaluate a linear recurrence, and this takes a negligible amount of time.
+The recurrence on a quotient is a different matter.
+Compiled code performs the $32$ steps on \num{76545} classes quickly, since it can use arrays.
+The kernel has no arrays; it treats an array as a list, in which reading an entry takes time proportional to its position.
+But the kernel has fast arithmetic for natural numbers of arbitrary size, and this is what the proof of $\DB\ge30$ uses.
+
+The quotient with \num{15309} classes is particularly suitable.
+Its elements are pairs: one of $21$ colour patterns, which are the arrangements of $0,0,0,0,0,1,1$, and one of $3^6=729$ twist codes, which are the numbers whose base-3 digits are the twists $t_1,\dots,t_6$.
+(The seventh twist is determined by the others.)
+It arises from the quotient with \num{76545} classes, which has $105$ patterns, by identifying two of the three colours; five classes at a time become one.
+A function $n$ on the classes is stored as $21$ natural numbers, one for each pattern, of the form
+\[
+\sum_{c=0}^{728}n_c\,2^{160c}.
+\]
+Thus each number has $729$ slots of $160$ binary digits, $\num{116640}$ digits in all.
+Sums and integral multiples of functions are computed in all slots at once by $21$ additions or multiplications.
+The turn $\tau_a$ permutes the patterns, and on the twist codes it is a composition of steps that exchange two of the seven twists or add a constant to one of them.
+Each step is a permutation of the $729$ slots in which there are only a few different distances between the old and the new position.
+It is carried out by selecting the slots with the same distance by a bitwise ``and'' with a mask, shifting them, and adding the results.
+
+The correctness of this computation is itself a theorem.
+The theorem \lean{count_eq} states that the packed computation gives the values of the recurrence \eqref{eq:rec} on the quotient.
+Its proof needs that no slot overflows, and this follows from bounds for each single class: at most $40^m$ of its words of cost $m$ do not end in a given axis (\lean{prefix_bound}), and it receives at most $1.55\cdot40^d$ words of cost at most $d$ (\lean{ball_bound}).
+Finally, \lean{packed_count} evaluates $W^\Xi_{29}(\xi)$ for the class that is used in \cref{thm:3033}; it has the number \num{2768} in the enumeration of the classes.
+Checking the whole file takes about $20$ seconds and $5.6$ gigabytes of memory on a laptop.
+
+Whether this is feasible depends on the size of the quotient.
+For \SSTM{} the $\num{15309}$ classes do not suffice, since the ratio is $1.1877$, and by \cref{comp:small,comp:families} no smaller quotient than the one with \num{76545} classes is available among those that we have searched.
+
+\subsection{What is not formalised}
+The propositions of this paper are not formalised.
+This concerns the generating function (\cref{prop:series}), the symmetries (\cref{prop:sym}), the bound for quarter turns (\cref{prop:quarter}), the general statements on partitions (\cref{prop:refine}) and everything in \cref{sec:limits,sec:weights}.
+Lean proves lower bounds for the numbers of positions, but not the exact numbers, since these are not needed.
+The counts over all corner states, including the one for quarter turns (\cref{comp:quarter}), and the counts for other partitions were computed outside Lean.
+The upper bounds in \cref{tab:bounds} have not been formalised either.
+
+\subsection{Related formal work}
+Weinreich~\cite{Weinreich26} proves in Lean~4 that God's number is $11$ for the $2\times2\times2$ cube and lies between $20$ and $28$ for the $3\times3\times3$ cube, if every turn of a face counts as one move; the finite computations are done with \lean{native_decide}.
+The work of Mrzyglocki, Rokicki, Perroni-Scharf and Demaine on solving large cubes almost optimally~\cite{MRPD26} is accompanied by a Lean development.
+In the Lean part of Lee's work~\cite{Lee26} on the \cube{} cube, the action of the moves on the stickers is formalised, but the number of positions over the corner state and the large counts enter as hypotheses.
+The correctness of the bounds there thus rests on the Lean kernel and on the external arguments and computations that justify these hypotheses, whereas our proof of $\DB\ge30$ rests on the Lean kernel alone.
+For $\DS\ge33$ both approaches rely on compiled code, ours on \lean{native_decide} for one inequality and Lee's on separate C++ programs.
+However, the function evaluated by \lean{native_decide} is connected to the cube by a proof in Lean, while the connection between Lee's programs and the hypotheses is not formalised.
+
+% =====================================================================================================
+\section{Discussion and open problems}\label{sec:disc}
+
+\subsection{How good are the bounds?}
+There are large gaps between the lower and the upper bounds: $30$ to $50$ in \BTM, $33$ to $52$ in \SSTM{} and $35$ to $52$ in \OBTM.
+Smaller cubes suggest that the true values are closer to the lower bounds than to the upper bounds.
+For the $3\times3\times3$ cube, where every turn of a face counts as one move, the plain count gives $18$, and the true value is~$20$; for the $2\times2\times2$ cube it gives $9$, and the true value is~$11$.
+The values $18$ and $9$ are in Rokicki's table~\cite{Rok11}.
+
+\begin{estimate}\label{est:random}
+If the words of cost at most $d$ with corner state $\sigma$ hit the positions in $\Pos_\sigma$ independently and at random, then the expected number of positions that are not hit is about $\sum_{\sigma}Fe^{-W_d(\sigma)/F}$.
+In \BTM{} this is about $10^{34}$ for $d=30$ and less than $10^{-280}$ for $d=31$, which suggests the value $\DB=31$.
+In the same way one gets $\DS=34$ and $\DO=37$.
+For the $3\times3\times3$ and the $2\times2\times2$ cube the simpler estimate $Ne^{-R_d}$ gives $19$ and $10$ (computed), one less than the true values, so $31$, $34$ and $37$ may be a little too small as well.
+\end{estimate}
+
+The proof that God's number of the $3\times3\times3$ cube is $20$ was preceded by a long series of decreasing upper bounds~\cite{KC07,Rok10}.
+In the end the positions were divided into \num{2217093120} cosets of a subgroup of order \num{19508428800}, of which \num{55882296} had to be treated, and this took about $35$ years of computer time~\cite{RKDD14}.
+The \cube{} cube has about $1.7\cdot10^{26}$ times as many positions, and at the same rate per position the computation would take $6\cdot10^{27}$ years (a rough extrapolation).
+So upper bounds close to $31$ would require new ideas.
+
+\subsection{Ways to a better lower bound}
+There are at least three possible approaches to $\DB\ge31$.
+
+\emph{Better partitions or weights.}
+\Cref{prop:refine,prop:weights} show that a suitable partition and a suitable weight exist if the bound is true.
+\Cref{sec:limits,sec:weights} indicate that they have to involve jointly at least two pieces besides the corners, or have to be of an entirely different kind.
+
+\emph{Fewer words.}
+One can try to count positions instead of words.
+Removing the duplicates that are visible in runs of up to six moves gains a factor of $1.4$ (\cref{rem:window}), whereas a factor of $17.8$ is needed for the corner states.
+
+\emph{A single hard position.}
+For the $3\times3\times3$ cube the lower bound $20$ was obtained in 1995 by Reid, who showed by a computer search that the superflip needs $20$ moves~\cite{Reid95}.
+For the \cube{} cube one would have to find a position and to prove that it needs $31$ block turns.
+Positions with many symmetries are natural candidates, but the most symmetric ones are not hard: for each of the eight positions that are invariant under all $48$ symmetries we know a solution with at most $26$ block turns (computed; the positions and the solutions are listed in the supplementary file \texttt{checks/symmetric\_positions.py}).
+Moreover, a search from both sides would have to deal with about $8\cdot10^{23}$ words of cost at most $15$ (computed).
+
+\subsection{Open problems}
+\begin{enumerate}
+\item Prove $\DB\ge31$, $\DS\ge34$ or $\DO\ge36$.
+\item Does some coset space of $G$ of moderate size, or some weight function that can be evaluated, prove one of these bounds?
+By \cref{prop:noweight} such a weight function is not of the form \eqref{eq:sumform}; it must depend jointly on at least two pieces besides the corners.
+Natural cases that we have not tabulated are the corner state together with the places of two wings, with about $2.0\cdot10^9$ classes, and with the places of one centre colour, with about $3.9\cdot10^{10}$ classes.
+\item What is the smallest index of a subgroup $H\le C$ for which $H\backslash C$ proves $\DB\ge30$, and what is the smallest one for $\DS\ge33$?
+By \cref{ssec:small} the answers are at most \num{15309} and \num{76545}.
+\item Prove $\DS\ge33$ in Lean without \lean{native_decide}.
+\item Verify one of the upper bounds in \cref{tab:bounds} independently, or lower it.
+\end{enumerate}
+
+% =====================================================================================================
+\appendix
+\section{Exact integers}\label{app:integers}
+
+\Cref{tab:intcorner} gives the integers behind \cref{tab:plain,tab:corner} and the numbers $Y_d$ that are used in the proof of \cref{prop:nogroup}; \cref{tab:intquot} gives those behind \cref{tab:shapes} and the end of \cref{ssec:small}.
+All of them are computed in exact integer arithmetic.
+They are to be compared with
+\begin{align*}
+N&=\num{7401196841564901869874093974498574336000000000},\\
+F&=\num{2014391545704297545527166474649600000000}
+\end{align*}
+or, in \cref{tab:intquot}, with $F$ times the number of corner states in a class.
+
+\begin{table}[!ht]
+\centering
+\caption{Words and corner states: exact integers. The last column gives the number of states where the minimum is attained; for $Y_d$ see \cref{ssec:parity}.}
+\label{tab:intcorner}
+\small
+\begin{tabular}{@{}lcrr@{}}
+\toprule
+metric & $d$ & $T_d$ & \\
+\midrule
+\BTM & 28 & \num{299739013807550037443355864418633038445611712} & \\
+ & 29 & \num{11465328645874141502839693579536637209947015872} & \\
+ & 30 & \num{438560730844010754903234102442434957188136815296} & \\[2pt]
+\SSTM & 31 & \num{466693185191098739967922991706164603465124544} & \\
+ & 32 & \num{12746050457524172228575470938111456643646540480} & \\
+ & 33 & \num{348112651782623033318743090282457689067098917568} & \\[2pt]
+\OBTM & 34 & \num{805833872313470991564376490258261198847636160} & \\
+ & 35 & \num{16705346856578305514404373714537038078964105920} & \\
+\midrule
+metric & $d$ & $\min_\sigma W_d(\sigma)$ & states\\
+\midrule
+\BTM & 28 & \num{19188301620866576276422556975231576182} & 48\\
+ & 29 & \num{835556408429374189280933103305520939928} & 48\\
+ & 30 & \num{35944423341970645522878379666040475206584} & 48\\[2pt]
+\SSTM & 31 & \num{39829636031444002445100893656132943872} & 48\\
+ & 32 & \num{1204310561442053386623759137062951387136} & 48\\
+ & 33 & \num{36080999470112461441952987352274094325760} & 48\\[2pt]
+\OBTM & 34 & \num{218191825681567990717325405639243137764} & 12\\
+ & 35 & \num{4528763120106241033436570621285208146220} & 12\\
+\midrule
+metric & $d$ & $\sum_\sigma\max(0,F-W_d(\sigma))$ & \\
+\midrule
+\BTM & 28 & \num{7109978230446621908932363971031239902166985944} & \\
+ & 29 & \num{580379636453466924632509378608499955654687856} & \\[2pt]
+\SSTM & 31 & \num{6944427925877599507151511037193706081094944768} & \\
+ & 32 & \num{81135212990407301242939005139694060871155712} & \\[2pt]
+\OBTM & 34 & \num{6595362969251430878309717484240313137152363840} & \\
+\midrule
+metric & $d$ & $Y_d$ & \\
+\midrule
+\BTM & 30 & \num{2545953636290801179832489973708226} & \\
+\SSTM & 33 & \num{30693033996797005901608565932142799804028} & \\
+\OBTM & 35 & \num{13007356230392343326039042945582624218} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The class $\xi$ in the proof of \cref{thm:3033} is given by one of its elements.
+For \BTM{} this is
+\[
+\gamma_2^3\,\gamma_1\,\gamma_0^2\,\gamma_2^3\,\gamma_1\,\gamma_2^2\,\gamma_1^3\,\gamma_0^3,
+\]
+where the corners in the layers $(0,3,0)$ and $(0,0,3)$ have one colour and the other five corners have the other one.
+For \SSTM{} it is
+\[
+\gamma_2^3\,\gamma_1^2\,\gamma_2\,\gamma_1^3\,\gamma_0^2\,\gamma_2^2\,\gamma_0\,\gamma_1\,\gamma_2,
+\]
+where the corner in the layers $(0,3,3)$ has a colour of its own, the corners in the layers $(0,3,0)$ and $(0,0,3)$ have a second colour, and the other four corners have a third one.
+
+\begin{table}[!ht]
+\centering
+\caption{Quotients of the corner states: number of words in the least-hit class (exact integers), and its ratio to the number of positions in the class.
+Type $n_1,\dots,n_r$ means a colouring with these multiplicities, as in \cref{tab:shapes}.}
+\label{tab:intquot}
+\small
+\begin{tabular}{@{}rlrc@{}}
+\toprule
+classes & a class records & words in the least-hit class & ratio\\
+\midrule
+\multicolumn{4}{@{}l}{\BTM, $d=29$}\\
+\num{729} & all twists & \num{11587142823684257350285233186683692284279928} & 1.1413\\
+\num{5103} & all twists, type $6,1$ & \num{1464173024611980667167660804927178817700833} & 1.0095\\
+\num{15309} & all twists, type $5,2$ & \num{461030735735972222427378166911398018390542} & 0.9536\\
+\num{22680} & 2 with twist, 3 by place & \num{320137599932532760803935844459789454578423} & 0.9810\\
+\num{25515} & all twists, type $4,3$ & \num{249913193276955312402062334757814374147588} & 0.8616\\
+\num{68040} & 3 with twist, 2 by place & \num{95092252926792280870229017907708632638056} & 0.8742\\
+\num{76545} & all twists, type $4,2,1$ & \num{73543922686458824795373933364895565032744} & 0.7606\\[3pt]
+\multicolumn{4}{@{}l}{\SSTM, $d=32$}\\
+\num{729} & all twists & \num{13843949718921078187729417900993545392066560} & 1.3636\\
+\num{5103} & all twists, type $6,1$ & \num{1800151922956831261303261101490940476120064} & 1.2412\\
+\num{15309} & all twists, type $5,2$ & \num{574219731078235194232764557660402071183360} & 1.1877\\
+\num{22680} & 2 with twist, 3 by place & \num{395710127064673626918489194967345671051264} & 1.2126\\
+\num{25515} & all twists, type $4,3$ & \num{317968206164193024687928418097017526484992} & 1.0962\\
+\num{68040} & 3 with twist, 2 by place & \num{120433597435728633579563322424654298992640} & 1.1072\\
+\num{76545} & all twists, type $4,2,1$ & \num{95725437134367042807045990454724075192320} & 0.9900\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{How the numbers were checked}\label{app:checks}
+
+The theorems of this paper do not depend on this appendix.
+It concerns the statements that are labelled as computations and the numbers in \cref{rem:window}; the last item is about the formal proof.
+\begin{enumerate}[leftmargin=*]
+\item \emph{Counts over corner states} (\cref{comp:corner,comp:next}).
+Four programs that were written separately evaluate the recurrence \eqref{eq:rec}.
+One works with integers of arbitrary size; the others compute modulo several primes and use the Chinese remainder theorem.
+In every row of \cref{tab:corner} the minimum and the number of states were computed by at least three of them and the share by two, always with the same result, and in all cases $\sum_\sigma W_d(\sigma)=T_d$.
+\item \emph{Comparison with the cube itself.}
+All words of cost at most $4$ in \BTM{} (\num{3113908} words), \SSTM{} (\num{772228} words) and \OBTM{} (\num{255826} words) were applied to the \cube{} cube.
+The number of words that lead to each of the \num{2232} corner states that occur agrees with the recurrence, and so does the number of these words with each sign of the permutation of the wings (\cref{comp:parity}).
+\item \emph{Symmetries.}
+The recurrence does not use \cref{prop:sym}.
+That $W_d$ is constant on the \num{40296} classes of that proposition is therefore a check of its evaluation; we carried it out for all eight rows of \cref{tab:corner}.
+\item \emph{Published values.}
+Lee~\cite{Lee26} gives the number of words over one corner state in \BTM{} for $d=29$ and in \SSTM{} for $d=32$.
+Both numbers, which are about $0.5002\,F$ and $0.6984\,F$, occur among our values of $W_d(\sigma)$.
+\item \emph{Quarter turns} (\cref{comp:quarter}).
+The minimum was computed with two programs, which differ in the model of the corners, in the side on which words are extended, and in the arithmetic (integers of fixed size, and residues modulo three primes).
+They give the same integers, and the sum over all corner states agrees with the number of words obtained from the axis polynomial.
+All \num{163030} words of cost at most $4$ were applied to the \cube{} cube, and the signs and the number of words over each corner state agree with the recurrence.
+\item \emph{Quotients of the corner states} (\cref{ssec:small}).
+The floating-point values come from sums of the ratios $W_d(\sigma)/F$, which are rounded to double precision, over classes.
+All terms are positive, and at most \num{5800} roundings follow one another, so the relative error is less than $10^{-12}$.
+In particular, the ratio $1.0007$ in \cref{tab:shapes} is certainly greater than~$1$.
+The integers in \cref{tab:intquot} were computed independently of this, by the recurrence on the quotient itself.
+\item \emph{One further piece} (\cref{comp:joint}).
+The minima were computed with two programs.
+Both use single-precision floating-point numbers (significand of $24$ bits) and only sums of non-negative terms, for which the relative error is easy to bound.
+In the program that we publish, at most $26$ roundings follow one another in each step of the recurrence, that is, at most $35\cdot26=910$ for $d\le35$.
+Each of them changes the result by a relative amount of at most $2^{-24}$, so the relative error is less than $6\cdot10^{-5}$.
+Each program was compared with an enumeration of all words of cost at most $3$ in the three metrics, for two of the wings and two of the colours.
+Moreover, the sums over the places of the wing and over the colours give the counts over corner states up to a relative difference of $4\cdot10^{-7}$, and all $24$ wings and all six colours give the same minima.
+\item \emph{Other partitions} (\cref{tab:quotients}).
+Every row was computed with two programs, one of which was compared with an enumeration of all words of cost at most $3$ for several of the partitions; only for one wing with two opposite centre colours do the values in \BTM{} and \SSTM{} come from a single program.
+In the program that we publish, which works in the same way as the one for \cref{comp:joint}, at most $68$ roundings follow one another in each step of the recurrence, and this gives a relative error of less than $1.5\cdot10^{-4}$.
+The following rows cover all choices of the pieces, up to symmetry: one to three wings, eight wings, centre colours without other pieces, three to five corners without other pieces, the places of all corners with or without one colour, and the full corner state.
+In the rows with four and five wings, with two wings and one colour, with one wing and two opposite colours, and with the places of all corners and two wings, all choices of the colours and all choices of the wings among the six wings on the three edges at the fixed corner were tried.
+For three corners and two wings we tried four choices of the wings, and for four corners and one wing two choices of the wing, each with one choice of the corners.
+\item \emph{Growth rates, squares and windows.}
+The growth rates in \cref{ssec:other} and the results on squares (\cref{comp:squares}) were computed with two programs each.
+The numbers in \cref{rem:window} come from a single run of one program; for $k=3$ and $k=4$ a second program gives the same counts.
+\item \emph{Generators of the alternating groups} (\cref{lem:alt}).
+We computed the two commutators, which are 3-cycles as stated, and the orbits of $G$ on the ordered pairs of different centre places and of different wings.
+In both cases all $24\cdot23$ pairs form a single orbit.
+\item \emph{The formal proof.}
+We compiled the file \texttt{KernelCover} again from a copy.
+Lean reported no errors, no use of \lean{sorry}, and exactly the axioms listed in \cref{tab:axioms}.
+\end{enumerate}
+
+\section*{Declarations}
+
+\noindent\textbf{Use of AI tools.}
+The Lean development, the computational programs, the LaTeX text and the review were written with the assistance of Claude (Anthropic), primarily the Opus 5.6 model. I, the author, chose the methods that I wanted the models to use, and directed the models with the help of Opus 4.6 to produce consistent and stable prompts. All formal proofs were checked by Lean~4; for $\DB\ge30$ and $\DO\ge35$ only the kernel is trusted, while $\DS\ge33$ also relies on compiled code. The computed numbers were cross-checked by multiple programs, some AI-written and some written independently. The review of the manuscript was performed by an AI agent.
+
+\smallskip
+\noindent\textbf{Availability of code and data.}
+[To be completed by the author: address and version of the Lean development and of the programs used for the computations.]
+
+\smallskip
+\noindent\textbf{Web sources.}
+The web pages and repositories in the list of references were accessed in December 2026.
+On 22~December 2026 the current commits were \texttt{c905536} for~\cite{Lee26}, \texttt{bb1b227} for~\cite{MRPD26} and \texttt{5fac972} for~\cite{Weinreich26}.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
