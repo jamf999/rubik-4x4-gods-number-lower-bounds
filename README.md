@@ -34,10 +34,10 @@ lake build            # ~20 minutes, peak ~6 GB RAM
 ```
 
 **Axioms used by the kernel-checked proofs** (BTM ≥ 30 via `KernelCover.lean`):
-`propext`, `Classical.choice`, `Quot.sound`.  No `Lean.ofReduceBool`.
+`propext`, `Classical.choice`, `Quot.sound`.
 
 **Axioms used by the compiler-checked proofs** (via `PerCornerCover.lean`):
-the above plus `Lean.ofReduceBool` (from `native_decide`).
+the above plus a `native_decide` axiom for each compiled evaluation.
 
 **Key files:**
 
@@ -47,7 +47,7 @@ the above plus `Lean.ofReduceBool` (from `native_decide`).
 - `GodsNumber/PerCorner.lean` — Per-corner lower bound theorem
 - `GodsNumber/PerCornerCover.lean` — Per-corner covering proof (native_decide)
 - `GodsNumber/KernelCover.lean` — 15,309-state packed quotient proof (kernel only)
-- `GodsNumber/SmallQuotientCount.lean` — 22,680-state quotient infrastructure
+- `GodsNumber/SmallQuotientCount.lean` — 22,680-state quotient infrastructure (build with `lake build GodsNumber.SmallQuotientCount`; not imported by default)
 - `GodsNumber/Main.lean` — Plain counting bounds
 - `GodsNumber/Lower.lean`, `GodsNumber/Upper.lean` — Bound aggregation
 - `GodsNumber/Data.lean` — Shared data definitions
