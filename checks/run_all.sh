@@ -16,4 +16,10 @@ python3 symmetric_positions.py > output/symmetric_positions.txt
 for m in $metrics; do python3 partitions.py $m test "$work"; done > output/partitions_test.txt
 for m in $metrics; do python3 partitions.py $m one "$work"; done > output/partitions_one.txt
 for m in $metrics; do for part in wings mixed colour large; do python3 partitions.py $m $part "$work"; done; done > output/partitions.txt
+# Single-slice quarter turns (Computation 4.7 and Appendix B): checks on the cube itself, then the minimum in exact integers.
+# The C program comes last because it needs a compiler with blocks and Grand Central Dispatch, such as cc on macOS;
+# README.md describes a way to compute the same minimum with Python and NumPy only.
+python3 quarter_model.py . checks > output/py_checks.txt
+cc -O3 -fblocks quarter_counts.c -o "$work/quarter_counts"
+"$work/quarter_counts" SSTM-q 38 > output/c_quarter.txt
 echo "finished; the results are in output/"

@@ -9,4 +9,3 @@ syllables by corner action q and cost 1..4: [[4, 6, 4, 1], [2, 6, 6, 2], [0, 4, 
   d=35: T_d/N = 0.0435    words with the parity of d / (N/2) = 0.0826
   d=36: T_d/N = 0.8064    words with the parity of d / (N/2) = 1.5302
   d=37: T_d/N = 14.9336    words with the parity of d / (N/2) = 28.3371
-python3 -B quarter_model.py "$CK" checks  2.27s user 1.39s system 40% cpu 9.062 total

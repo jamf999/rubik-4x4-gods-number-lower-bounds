@@ -90,7 +90,7 @@
 \title[Counting lower bounds for the $4\times4\times4$ cube]%
 {Counting lower bounds for God's number\\ of the $4\times4\times4$ Rubik's Cube}
 \author{Ethan Stanwood}
-\date{December 2026}
+\date{22 December 2026}
 \subjclass[2020]{Primary 20B40; Secondary 05A15, 05C25, 68V20}
 \keywords{Rubik's Cube, God's number, growth of free products, permutation groups, Lean~4, formal verification}
 
@@ -1322,12 +1322,12 @@ In \OBTM{} the wings mix most slowly, and the corners mix fastest.
 \subsubsection*{The centres}
 All $15$ corner-fixing syllables move centres (\cref{tab:fixing}), so the centres look like another promising source of visibility.
 But in \BTM{} and \SSTM{} they mix fastest.
-In \BTM, at a single centre place the least frequent colour falls short of the average by at most the relative amount $2.3\cdot10^{-4}$ at $d=20$ and $9.1\cdot10^{-6}$ at $d=30$ (floating point).
+In \BTM, at a single centre place the least frequent colour falls short of the average by at most the relative amount $2.3\cdot10^{-4}$ at $d=20$ and $9.11\cdot10^{-6}$ at $d=30$ (floating point).
 Moreover, the four centres of the same colour cannot be distinguished, so the centres carry less information than their number suggests: a position determines only the four places of each colour, and not the place of each centre.
 
 \subsection{Extrapolation}
 \begin{estimate}\label{est:wings}
-In the combinations that we computed in \BTM, $-\ln\rho_{30}$ is additive up to about $15$ per cent when the information of several pieces is combined, and each further wing contributed between $0.04$ and $0.08$, with a tendency to decrease.
+In the combinations that we computed in \BTM, $-\ln\rho_{30}$ is additive up to about $15$ per cent when the information of several pieces is combined, and each further wing contributed about $0.04$ to $0.08$, with a tendency to decrease.
 After the corner state and one wing, the shortfall in \BTM{} is $4.08-1.26=2.82$.
 On this scale all $24$ wings together would contribute between $1$ and $2$, which is not enough.
 \end{estimate}
@@ -1752,6 +1752,8 @@ The minima were computed with two programs.
 Both use single-precision floating-point numbers (significand of $24$ bits) and only sums of non-negative terms, for which the relative error is easy to bound.
 In the program that we publish, at most $26$ roundings follow one another in each step of the recurrence, that is, at most $35\cdot26=910$ for $d\le35$.
 Each of them changes the result by a relative amount of at most $2^{-24}$, so the relative error is less than $6\cdot10^{-5}$.
+This program and the one for \cref{tab:quotients} divide the numbers of words of cost at most $m$ by $\lambda^m$, and some values, such as $\lambda^{-30}<10^{-47}$ for the empty word in \BTM, underflow to $0$.
+Such a loss is less than $10^{-37}$, later steps at most double it, and there are fewer than $10^{12}$ operations; since all scaled minima exceed $10^{-9}$, this is negligible compared with the observed margins.
 Each program was compared with an enumeration of all words of cost at most $3$ in the three metrics, for two of the wings and two of the colours.
 Moreover, the sums over the places of the wing and over the colours give the counts over corner states up to a relative difference of $4\cdot10^{-7}$, and all $24$ wings and all six colours give the same minima.
 \item \emph{Other partitions} (\cref{tab:quotients}).
@@ -1778,7 +1780,7 @@ The Lean development, the computational programs, the LaTeX text and the review 
 
 \smallskip
 \noindent\textbf{Availability of code and data.}
-The Lean development, the computation scripts and the verification programs are available at \url{https://github.com/jamf999/rubik-4x4-gods-number-lower-bounds}. The Lean project builds with Lean~4.37.1 and Mathlib. The programs in the \texttt{checks/} directory reproduce every computed number in the paper in about ten minutes.
+The Lean development, the computation scripts and the verification programs are available at \url{https://github.com/jamf999/rubik-4x4-gods-number-lower-bounds}. The Lean project builds with Lean~4.37.1 and Mathlib. The programs in the \texttt{checks/} directory reproduce the principal computed numbers in the paper in about ten minutes; its \texttt{README.md} lists the exceptions.
 
 \smallskip
 \noindent\textbf{Web sources.}

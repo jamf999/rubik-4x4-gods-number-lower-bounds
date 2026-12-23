@@ -1,4 +1,3 @@
-memory needed: about 1.57 GB
 SSTM-q: syllables by corner action q (rows) and cost 1..4:  [0] 4 6 4 1  [1] 2 6 6 2  [2] 0 4 8 4  [3] 2 6 6 2
 corner states: 3674160, all reached
 
@@ -25,4 +24,3 @@ SSTM-q, words of even cost of cost <= 38
   ratio                         205.918329
   states with ratio < 1         0
   first least-hit state         corner sign -1, corner i goes to: 1.2 3.1 5.1 2.1 4.1 6.2 7.0
-./quarter_counts SSTM-q 38  144.79s user 5.48s system 419% cpu 35.826 total

@@ -70,5 +70,6 @@ Python scripts for the computed results referenced in the paper:
 
 ### Verification programs (`checks/`)
 
-Programs that reproduce every computed number in the paper.
-See `checks/README.md` for details.  Runs in about 10 minutes with ≤ 4 GB RAM.
+Programs that reproduce the principal computed numbers in the paper.
+See `checks/README.md` for details and for the exceptions, which need a separate
+step or are not recomputed there.  Runs in about 10 minutes with ≤ 4 GB RAM.
